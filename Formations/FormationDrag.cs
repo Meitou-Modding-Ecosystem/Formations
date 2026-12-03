@@ -1,0 +1,164 @@
+using System.Numerics;
+using Meitou.Simulation;
+
+namespace Formations;
+
+/// <summary>
+/// What a frame of a right drag asks for (<see cref="FormationDrag.Update"/>).
+/// </summary>
+public enum FormationStepKind
+{
+    /// <summary>
+    /// Nothing: no drag, or one not yet past the threshold.
+    /// </summary>
+    None,
+    /// <summary>
+    /// Show where each character will stand (<see cref="FormationStep.Places"/>).
+    /// </summary>
+    Preview,
+    /// <summary>
+    /// A plain right click: the game's move of the selection to <see cref="FormationStep.Target"/>.
+    /// </summary>
+    Move,
+    /// <summary>
+    /// The drag ended: each character walks to its place.
+    /// </summary>
+    Formation,
+}
+
+/// <summary>
+/// One frame's answer of <see cref="FormationDrag.Update"/>: what to do, the press point (a move's target, a formation's centre), each character's
+/// place and whether Shift queued the order.
+/// </summary>
+public sealed record FormationStep(FormationStepKind Kind, Vector3 Target, IReadOnlyList<(CharacterId Who, Vector3 Place)> Places, bool Queued)
+{
+    /// <summary>
+    /// Nothing this frame.
+    /// </summary>
+    public static FormationStep None { get; } = new(FormationStepKind.None, default, [], false);
+}
+
+/// <summary>
+/// A right press on the ground with a group selected, followed to its release (docs/formations.md "Dragging"): released within
+/// <see cref="DragPixels"/> of the press it is the game's plain move; dragged further, the line from the press to the pointer is the formation's
+/// front (<see cref="FormationLayout"/>), previewed while held and ordered on the release. Host thread; the inputs are given, so it is pure.
+/// </summary>
+public sealed class FormationDrag
+{
+    /// <summary>
+    /// How far (screen pixels) the pointer moves from the press before a click becomes a drag.
+    /// </summary>
+    public const float DragPixels = 12;
+    /// <summary>
+    /// The fewest selected characters a drag lays out; with fewer the press stays the game's.
+    /// </summary>
+    public const int MinCharacters = 2;
+
+    /// <summary>
+    /// Whether a press is being followed.
+    /// </summary>
+    bool _pressed;
+    /// <summary>
+    /// The press's pixel.
+    /// </summary>
+    Vector2 _pressPixel;
+    /// <summary>
+    /// The ground under the press, once read.
+    /// </summary>
+    Vector3? _from;
+    /// <summary>
+    /// The ground under the pointer last seen, the line's end.
+    /// </summary>
+    Vector3? _to;
+    /// <summary>
+    /// Whether Shift was held at the press.
+    /// </summary>
+    bool _queued;
+    /// <summary>
+    /// Whether the pointer has gone past <see cref="DragPixels"/>.
+    /// </summary>
+    bool _dragging;
+    /// <summary>
+    /// The characters selected at the press.
+    /// </summary>
+    CharacterId[] _who = [];
+
+    /// <summary>
+    /// Whether a press is being followed.
+    /// </summary>
+    public bool Active => _pressed;
+
+    /// <summary>
+    /// A right press on the ground at <paramref name="pixel"/>: true when the drag takes it (at least <see cref="MinCharacters"/> selected).
+    /// </summary>
+    public bool Press(Vector2 pixel, bool queued, IReadOnlyList<CharacterId> selected)
+    {
+        if (selected.Count < MinCharacters) return false;
+
+        (_pressed, _pressPixel, _from, _to, _queued, _dragging, _who) = (true, pixel, null, null, queued, false, [.. selected]);
+        return true;
+    }
+
+    /// <summary>
+    /// A frame: <paramref name="held"/> whether the right button is still down, <paramref name="pointer"/> its pixel, <paramref name="ground"/>
+    /// the ground point under a pixel and <paramref name="positionOf"/> where a character stands now (null: not shown).
+    /// </summary>
+    public FormationStep Update(bool held, Vector2 pointer, Func<Vector2, Vector3?> ground, Func<CharacterId, Vector3?> positionOf)
+    {
+        if (!_pressed) return FormationStep.None;
+
+        _from ??= ground(_pressPixel);
+        if (_from is not { } from)
+        {
+            if (!held) _pressed = false;
+            return FormationStep.None;
+        }
+
+        _dragging |= Vector2.Distance(pointer, _pressPixel) >= DragPixels;
+        if (_dragging) _to = ground(pointer) ?? _to;
+        if (held) return _dragging && _to is { } end ? Lay(FormationStepKind.Preview, from, end, positionOf) : FormationStep.None;
+
+        _pressed = false;
+        return _dragging && _to is { } last
+            ? Lay(FormationStepKind.Formation, from, last, positionOf)
+            : new FormationStep(FormationStepKind.Move, from, [], _queued);
+    }
+
+    /// <summary>
+    /// Forgets the press (a new world, the mod's frame stopping).
+    /// </summary>
+    public void Cancel() => _pressed = false;
+
+    /// <summary>
+    /// The places of the line from <paramref name="from"/> to <paramref name="to"/>: each character's ground place, its height between the ends'.
+    /// </summary>
+    FormationStep Lay(FormationStepKind kind, Vector3 from, Vector3 to, Func<CharacterId, Vector3?> positionOf)
+    {
+        var standing = _who.Select(id => positionOf(id) ?? from).ToArray();
+        var flat = standing.Select(Flat).ToArray();
+        var rear = flat.Aggregate(Vector2.Zero, (sum, p) => sum + p) / flat.Length;
+        var layout = FormationLayout.Of(Flat(from), Flat(to), _who.Length, rear);
+        var slots = layout.Assign(flat);
+
+        var places = new (CharacterId, Vector3)[_who.Length];
+        for (int i = 0; i < _who.Length; i++) places[i] = (_who[i], Lift(layout.Places[slots[i]], from, to));
+
+        return new FormationStep(kind, (from + to) / 2, places, _queued);
+    }
+
+    /// <summary>
+    /// A ground point's place on the plane (X, Z).
+    /// </summary>
+    static Vector2 Flat(Vector3 p) => new(p.X, p.Z);
+
+    /// <summary>
+    /// A plane place at the height of the line from <paramref name="from"/> to <paramref name="to"/> where it is nearest (the order's height is
+    /// taken from the ground; this is the preview's).
+    /// </summary>
+    static Vector3 Lift(Vector2 place, Vector3 from, Vector3 to)
+    {
+        var axis = Flat(to) - Flat(from);
+        float share = axis.LengthSquared() > 1e-6f ? Math.Clamp(Vector2.Dot(place - Flat(from), axis) / axis.LengthSquared(), 0, 1) : 0;
+        return new Vector3(place.X, from.Y + (to.Y - from.Y) * share, place.Y);
+    }
+}
