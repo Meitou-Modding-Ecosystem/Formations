@@ -69,5 +69,7 @@ A `needs-release` label means the merged change only reaches players after promo
 
 ## This repo
 
-This is the template. A repo created from it keeps this file and replaces this section with its own notes: the mod's folder and slug,
-the frameworks it locks, its docs.
+- Formations (`Formations/`, mod id `formations`, slug `formations`; docs `docs/formations.md`): right-drag squad formations. Pure code, no
+  records (`Formations.mod` ships empty). No frameworks: `engine` follows the newest upstream tag (`engine-update.yml`).
+- The drag needs `ModFrame.Held`, `ModFrame.MovePoint` and `MoveOrder.Points` (MeitouClientSandbox PR 182), found by reflection in
+  `Formations/EngineHooks.cs`; until upstream releases them the mod registers nothing (no `Points`: one order per character).

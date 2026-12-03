@@ -1,0 +1,102 @@
+using System.Numerics;
+using Meitou.Game.Host.Input;
+using Meitou.Modding;
+using Meitou.Simulation;
+
+namespace Formations;
+
+/// <summary>
+/// The mod's entry, named by "entry" in meitou.json (docs/formations.md): with a group selected, a right drag on the ground lays the group out
+/// along the dragged line, a longer drag spacing them further apart; a plain right click stays the game's move. Needs the engine's drag hooks
+/// (<see cref="EngineHooks"/>); without them it registers nothing.
+/// </summary>
+public sealed class FormationsMod : IMod
+{
+    /// <summary>
+    /// The mod's manifest id.
+    /// </summary>
+    public const string Id = "formations";
+
+    /// <summary>
+    /// The engine calls found at start.
+    /// </summary>
+    EngineHooks _hooks = null!;
+    /// <summary>
+    /// The drag being followed.
+    /// </summary>
+    readonly FormationDrag _drag = new();
+    /// <summary>
+    /// The dots showing the places.
+    /// </summary>
+    readonly FormationPreview _preview = new();
+    /// <summary>
+    /// The mod's context, for its command queue and the plain move.
+    /// </summary>
+    ModContext _context = null!;
+    /// <summary>
+    /// The world the drag began in (a load drops it).
+    /// </summary>
+    int _world;
+
+    public void Initialize(ModContext context)
+    {
+        _context = context;
+        _hooks = EngineHooks.Find();
+        if (!_hooks.CanDrag)
+        {
+            context.Log("this Meitou build has no right-drag hooks (ModFrame.Held, ModFrame.MovePoint): formations are off");
+            return;
+        }
+
+        if (_hooks.Points is null) context.Log("no MoveOrder.Points: each character gets an order of its own");
+        context.AddWorldPress(Press);
+        context.AddFrame(Frame);
+        context.AddUi(_preview);
+    }
+
+    /// <summary>
+    /// A right press on the ground: taken when a group is selected (the drag decides on the release what it was).
+    /// </summary>
+    bool Press(UiPickContext press) => _drag.Press(press.Pixel, press.Shift, press.Selected);
+
+    /// <summary>
+    /// Once a frame: follows the drag and acts on what it answers.
+    /// </summary>
+    void Frame(ModFrame frame)
+    {
+        _preview.Advance(frame.Seconds);
+        if (frame.WorldNumber != _world)
+        {
+            _world = frame.WorldNumber;
+            _drag.Cancel();
+            _preview.Clear();
+        }
+        if (!_drag.Active) return;
+
+        var shown = frame.Snapshot.Characters;
+        var step = _drag.Update(_hooks.Held!(frame, MouseButton.Right), frame.Pointer, p => _hooks.MovePoint!(frame, p),
+            id => shown.FirstOrDefault(c => c.Id == id)?.Position);
+        Act(frame, step);
+    }
+
+    /// <summary>
+    /// Does what a frame of the drag asks: the preview, the plain move or the formation's orders.
+    /// </summary>
+    void Act(ModFrame frame, FormationStep step)
+    {
+        switch (step.Kind)
+        {
+            case FormationStepKind.Preview:
+                _preview.Show([.. step.Places.Select(p => frame.Project(p.Place)).OfType<Vector2>()], frame.ScreenSize.X);
+                break;
+            case FormationStepKind.Move:
+                _preview.Clear();
+                _context.Interface.MoveSelection(step.Target, step.Queued);
+                break;
+            case FormationStepKind.Formation:
+                _preview.Fade();
+                foreach (var order in FormationOrders.Of(step, frame.Tick, _hooks.Points)) _context.Enqueue(order);
+                break;
+        }
+    }
+}
