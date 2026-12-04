@@ -15,6 +15,9 @@ The Mods page shows how to use it: the description in the header of `Formations/
   included. Holding the button still and moving it no further does not steer the move as the game's own held right click does.
 - Past 12 pixels it is a drag: the line runs from the ground under the press to the ground under the pointer. Released off the ground, the
   last line seen is ordered.
+- A left click while the right button is held cancels the press (`DragCancel`): no move, no formation and no spacing kept, so the squads go on
+  as they were. While a press is held an invisible overlay node covers the screen (layer `Popup`), so the left press is the mod's and the
+  selection stays; with the interface hidden (F7) the overlay takes no input, so the left press still cancels but the game also sees it.
 
 ## Layout
 
