@@ -1,5 +1,6 @@
 using Meitou.Modding;
 using Meitou.Simulation;
+using Meitou.Simulation.Factions;
 
 namespace Formations;
 
@@ -18,6 +19,14 @@ public sealed class SquadShapes
     /// The shapes asked for and not yet seen held, by squad id (host thread only).
     /// </summary>
     readonly Dictionary<int, FormationShape> _asked = [];
+    /// <summary>
+    /// The squads whose leader walks ahead of the shape, as the world holds them.
+    /// </summary>
+    volatile IReadOnlySet<int> _heldAhead = new HashSet<int>();
+    /// <summary>
+    /// The leader-ahead choices asked for and not yet seen held, by squad id (host thread only).
+    /// </summary>
+    readonly Dictionary<int, bool> _askedAhead = [];
 
     /// <summary>
     /// A squad's shape: the one last asked for until the world holds it, else the world's, else a line.
@@ -29,6 +38,22 @@ public sealed class SquadShapes
         {
             if (asked != held) return asked;
             _asked.Remove(squad);
+        }
+
+        return held;
+    }
+
+    /// <summary>
+    /// Whether a squad's leader walks alone ahead of its shape when it follows: the choice last asked for until the world holds it, else the
+    /// world's (off by default).
+    /// </summary>
+    public bool LeaderAhead(int squad)
+    {
+        bool held = _heldAhead.Contains(squad);
+        if (_askedAhead.TryGetValue(squad, out bool asked))
+        {
+            if (asked != held) return asked;
+            _askedAhead.Remove(squad);
         }
 
         return held;
@@ -52,15 +77,30 @@ public sealed class SquadShapes
     public void Ask(int squad, FormationShape shape) => _asked[squad] = shape;
 
     /// <summary>
-    /// The world's shapes now (world thread).
+    /// Remembers that the leader-ahead choice <paramref name="ahead"/> was asked for <paramref name="squad"/>.
     /// </summary>
-    internal void Publish(IReadOnlyDictionary<int, FormationShape> held) => _held = held;
+    public void AskLeaderAhead(int squad, bool ahead) => _askedAhead[squad] = ahead;
+
+    /// <summary>
+    /// The world's shapes and leader-ahead squads now (world thread).
+    /// </summary>
+    internal void Publish(IReadOnlyDictionary<int, FormationShape> held, IReadOnlySet<int> ahead)
+    {
+        _held = held;
+        _heldAhead = ahead;
+    }
 }
 
 /// <summary>
 /// Sets a player squad's formation shape (the Squads tab's button). Applied at once while the game is paused.
 /// </summary>
 public sealed record SetSquadShape(int Squad, FormationShape Shape) : SimCommand, IPausedCommand;
+
+/// <summary>
+/// Sets whether a player squad's leader walks alone ahead of its shape when the squad follows (the Squads tab's tick box). Applied at once while
+/// the game is paused.
+/// </summary>
+public sealed record SetSquadLeaderAhead(int Squad, bool Ahead) : SimCommand, IPausedCommand;
 
 /// <summary>
 /// The world's side of <see cref="SquadShapes"/>: applies <see cref="SetSquadShape"/>, publishes the shapes, and keeps them in the save
@@ -75,18 +115,22 @@ public sealed class SquadShapesSystem(SquadShapes store) : IPausedCommandHandler
     readonly FollowShapes _follow = new();
 
     /// <summary>
-    /// The save format's version.
+    /// The save format's version (1: no leader-ahead byte).
     /// </summary>
-    const byte Version = 1;
+    const byte Version = 2;
 
     /// <summary>
     /// The shapes other than a line, by squad id.
     /// </summary>
     readonly Dictionary<int, FormationShape> _shapes = [];
     /// <summary>
-    /// The saved squads not yet found in the world: their shape and members' lasting ids.
+    /// The squads whose leader walks ahead of the shape.
     /// </summary>
-    List<(FormationShape Shape, ulong[] Members)> _loaded = [];
+    readonly HashSet<int> _ahead = [];
+    /// <summary>
+    /// The saved squads not yet found in the world: their shape, leader-ahead choice and members' lasting ids.
+    /// </summary>
+    List<Saved> _loaded = [];
     /// <summary>
     /// The world, once seen.
     /// </summary>
@@ -106,43 +150,65 @@ public sealed class SquadShapesSystem(SquadShapes store) : IPausedCommandHandler
         if (_loaded.Count > 0) Resolve(world);
 
         bool changed = false;
-        foreach (var command in commands)
-        {
-            if (command is not SetSquadShape set || world.Squads.Find(set.Squad) is not { } squad) continue;
-
-            if (set.Shape == FormationShape.Line) _shapes.Remove(set.Squad);
-            else
-            {
-                _shapes[set.Squad] = set.Shape;
-                foreach (var member in squad.Members) world.LastingIds.GetOrGive(member);   // named by them in the save
-            }
-            changed = true;
-        }
+        foreach (var command in commands) changed |= Take(world, command);
 
         if (changed) Publish();
-        _follow.Apply(world, _shapes);
+        _follow.Apply(world, _shapes, _ahead);
+    }
+
+    /// <summary>
+    /// Applies a shape or leader-ahead command; whether it was one for a squad in the world.
+    /// </summary>
+    bool Take(World world, SimCommand command)
+    {
+        switch (command)
+        {
+            case SetSquadShape set when world.Squads.Find(set.Squad) is { } squad:
+                if (set.Shape == FormationShape.Line) _shapes.Remove(set.Squad);
+                else _shapes[set.Squad] = set.Shape;
+                Name(world, squad);
+                return true;
+
+            case SetSquadLeaderAhead set when world.Squads.Find(set.Squad) is { } squad:
+                if (set.Ahead) _ahead.Add(set.Squad);
+                else _ahead.Remove(set.Squad);
+                Name(world, squad);
+                return true;
+
+            default:
+                return false;
+        }
+    }
+
+    /// <summary>
+    /// Gives the squad's members lasting ids: the save names the squad by them.
+    /// </summary>
+    static void Name(World world, Squad squad)
+    {
+        foreach (var member in squad.Members) world.LastingIds.GetOrGive(member);
     }
 
     public void Write(Stream stream)
     {
-        var saved = new List<(FormationShape Shape, ulong[] Members)>(_loaded);
+        var saved = new List<Saved>(_loaded);
         if (_world is { } world)
         {
-            foreach (var (id, shape) in _shapes.OrderBy(p => p.Key))
+            foreach (int id in _shapes.Keys.Union(_ahead).Order())
             {
                 if (world.Squads.Find(id) is not { } squad) continue;
 
                 ulong[] members = [.. squad.Members.Select(m => LastingOf(world, m)).Where(v => v != 0)];
-                if (members.Length > 0) saved.Add((shape, members));
+                if (members.Length > 0) saved.Add(new(_shapes.GetValueOrDefault(id), _ahead.Contains(id), members));
             }
         }
 
         using var writer = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true);
         writer.Write(Version);
         writer.Write(saved.Count);
-        foreach (var (shape, members) in saved)
+        foreach (var (shape, ahead, members) in saved)
         {
             writer.Write((byte)shape);
+            writer.Write(ahead);
             writer.Write(members.Length);
             foreach (ulong m in members) writer.Write(m);
         }
@@ -151,20 +217,23 @@ public sealed class SquadShapesSystem(SquadShapes store) : IPausedCommandHandler
     public void Read(Stream stream)
     {
         using var reader = new BinaryReader(stream, System.Text.Encoding.UTF8, leaveOpen: true);
-        if (reader.ReadByte() != Version) return;
+        byte version = reader.ReadByte();
+        if (version is < 1 or > Version) return;
 
         int count = reader.ReadInt32();
-        var loaded = new List<(FormationShape, ulong[])>(count);
+        var loaded = new List<Saved>(count);
         for (int i = 0; i < count; i++)
         {
             var shape = (FormationShape)reader.ReadByte();
+            bool ahead = version >= 2 && reader.ReadBoolean();
             var members = new ulong[reader.ReadInt32()];
             for (int k = 0; k < members.Length; k++) members[k] = reader.ReadUInt64();
-            if (Enum.IsDefined(shape)) loaded.Add((shape, members));
+            if (Enum.IsDefined(shape)) loaded.Add(new(shape, ahead, members));
         }
 
         _loaded = loaded;
         _shapes.Clear();
+        _ahead.Clear();
     }
 
     /// <summary>
@@ -173,9 +242,10 @@ public sealed class SquadShapesSystem(SquadShapes store) : IPausedCommandHandler
     /// </summary>
     void Resolve(World world)
     {
-        var waiting = new List<(FormationShape, ulong[])>();
-        foreach (var (shape, members) in _loaded)
+        var waiting = new List<Saved>();
+        foreach (var saved in _loaded)
         {
+            var (shape, ahead, members) = saved;
             var squad = members
                 .Select(m => world.LastingIds.Find(new LastingId(m)))
                 .Where(c => !c.IsNone && world.Characters.TryResolveNext(c, out _))
@@ -186,8 +256,14 @@ public sealed class SquadShapesSystem(SquadShapes store) : IPausedCommandHandler
                 .ThenBy(g => g.Key)
                 .Select(g => (int?)g.Key)
                 .FirstOrDefault();
-            if (squad is { } id) _shapes.TryAdd(id, shape);
-            else waiting.Add((shape, members));
+            if (squad is not { } id)
+            {
+                waiting.Add(saved);
+                continue;
+            }
+
+            if (shape != FormationShape.Line) _shapes.TryAdd(id, shape);
+            if (ahead) _ahead.Add(id);
         }
 
         _loaded = waiting;
@@ -196,7 +272,12 @@ public sealed class SquadShapesSystem(SquadShapes store) : IPausedCommandHandler
     /// <summary>
     /// Hands the interface a copy of the shapes.
     /// </summary>
-    void Publish() => store.Publish(new Dictionary<int, FormationShape>(_shapes));
+    void Publish() => store.Publish(new Dictionary<int, FormationShape>(_shapes), new HashSet<int>(_ahead));
+
+    /// <summary>
+    /// A saved squad: its shape, whether its leader walks ahead, and its members' lasting ids.
+    /// </summary>
+    readonly record struct Saved(FormationShape Shape, bool Ahead, ulong[] Members);
 
     /// <summary>
     /// A character's lasting id, 0 when it has none (or is gone).
