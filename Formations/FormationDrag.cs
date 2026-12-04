@@ -28,7 +28,7 @@ public enum FormationStepKind
 
 /// <summary>
 /// One frame's answer of <see cref="FormationDrag.Update"/>: what to do, the press point (a move's target, a formation's centre), each character's
-/// place, whether Shift queued the order and the unit direction (X, Z) the formation's front faces, away from the ranks behind it (zero for a
+/// place, whether Shift queued the order and the unit direction (X, Z) the formation's front faces (<see cref="FormationDrag.FacingOf"/>), away from the ranks behind it (zero for a
 /// plain move).
 /// </summary>
 public sealed record FormationStep(FormationStepKind Kind, Vector3 Target, IReadOnlyList<(CharacterId Who, Vector3 Place)> Places, bool Queued,
@@ -55,6 +55,10 @@ public sealed class FormationDrag
     /// The fewest selected characters a drag lays out; with fewer the press stays the game's.
     /// </summary>
     public const int MinCharacters = 2;
+    /// <summary>
+    /// How far (world units) along the line's normal the facing test projects a point to see which way the normal runs on screen.
+    /// </summary>
+    const float NormalProbe = 10;
 
     /// <summary>
     /// Whether a press is being followed.
@@ -64,6 +68,14 @@ public sealed class FormationDrag
     /// The press's pixel.
     /// </summary>
     Vector2 _pressPixel;
+    /// <summary>
+    /// The pointer's pixel when <see cref="_to"/> was last read: with the press pixel, the drag's way across the screen.
+    /// </summary>
+    Vector2 _toPixel;
+    /// <summary>
+    /// This frame's pixel of a world point (<see cref="Update"/>'s).
+    /// </summary>
+    Func<Vector3, Vector2?> _project = _ => null;
     /// <summary>
     /// The ground under the press, once read.
     /// </summary>
@@ -103,10 +115,13 @@ public sealed class FormationDrag
 
     /// <summary>
     /// A frame: <paramref name="held"/> whether the right button is still down, <paramref name="pointer"/> its pixel, <paramref name="ground"/>
-    /// the ground point under a pixel and <paramref name="positionOf"/> where a character stands now (null: not shown).
+    /// the ground point under a pixel, <paramref name="positionOf"/> where a character stands now (null: not shown) and <paramref name="project"/>
+    /// a world point's pixel (null: off screen), which turns the drag's way across the screen into the formation's facing (<see cref="FacingOf"/>).
     /// </summary>
-    public FormationStep Update(bool held, Vector2 pointer, Func<Vector2, Vector3?> ground, Func<CharacterId, Vector3?> positionOf)
+    public FormationStep Update(bool held, Vector2 pointer, Func<Vector2, Vector3?> ground, Func<CharacterId, Vector3?> positionOf,
+        Func<Vector3, Vector2?> project)
     {
+        _project = project;
         if (!_pressed) return FormationStep.None;
 
         _from ??= ground(_pressPixel);
@@ -117,7 +132,7 @@ public sealed class FormationDrag
         }
 
         _dragging |= Vector2.Distance(pointer, _pressPixel) >= DragPixels;
-        if (_dragging) _to = ground(pointer) ?? _to;
+        if (_dragging && ground(pointer) is { } under) (_to, _toPixel) = (under, pointer);
         if (held) return _dragging && _to is { } end ? Lay(FormationStepKind.Preview, from, end, positionOf) : FormationStep.None;
 
         _pressed = false;
@@ -132,20 +147,40 @@ public sealed class FormationDrag
     public void Cancel() => _pressed = false;
 
     /// <summary>
-    /// The places of the line from <paramref name="from"/> to <paramref name="to"/>: each character's ground place, its height between the ends'.
+    /// The places of the line from <paramref name="from"/> to <paramref name="to"/>: each character's ground place, its height between the ends',
+    /// the ranks behind the front on the side away from its facing.
     /// </summary>
     FormationStep Lay(FormationStepKind kind, Vector3 from, Vector3 to, Func<CharacterId, Vector3?> positionOf)
     {
-        var standing = _who.Select(id => positionOf(id) ?? from).ToArray();
-        var flat = standing.Select(Flat).ToArray();
-        var rear = flat.Aggregate(Vector2.Zero, (sum, p) => sum + p) / flat.Length;
-        var layout = FormationLayout.Of(Flat(from), Flat(to), _who.Length, rear);
+        var flat = _who.Select(id => Flat(positionOf(id) ?? from)).ToArray();
+        var facing = FacingOf(from, to, _toPixel - _pressPixel, _project);
+        var layout = FormationLayout.Of(Flat(from), Flat(to), _who.Length, Flat(from + to) / 2 - facing);
         var slots = layout.Assign(flat);
 
         var places = new (CharacterId, Vector3)[_who.Length];
         for (int i = 0; i < _who.Length; i++) places[i] = (_who[i], Lift(layout.Places[slots[i]], from, to));
 
         return new FormationStep(kind, (from + to) / 2, places, _queued, -layout.Back);
+    }
+
+    /// <summary>
+    /// The way (X, Z) a front dragged from <paramref name="from"/> to <paramref name="to"/> faces, by the drag's way across the screen
+    /// (<paramref name="drag"/>, pixels): dragged left to right it faces away from the camera, right to left toward it, whatever side the squad is
+    /// on. It is the line's normal lying a quarter turn from the drag toward the top of the screen for a rightward drag (screen Y down: the
+    /// cross product of the drag and the normal's pixels is negative); <paramref name="project"/> shows which normal that is. Off screen, the normal a right-handed world (the game's, Y up) puts there.
+    /// </summary>
+    public static Vector2 FacingOf(Vector3 from, Vector3 to, Vector2 drag, Func<Vector3, Vector2?> project)
+    {
+        var axis = Flat(to) - Flat(from);
+        if (axis.LengthSquared() < 1e-6f) return -Vector2.UnitY;
+
+        var normal = Vector2.Normalize(new Vector2(-axis.Y, axis.X));
+        var middle = (from + to) / 2;
+        if (project(middle) is not { } a || project(middle + new Vector3(normal.X, 0, normal.Y) * NormalProbe) is not { } b) return -normal;
+
+        var onScreen = b - a;
+        float turn = drag.X * onScreen.Y - drag.Y * onScreen.X;
+        return turn < 0 ? normal : -normal;
     }
 
     /// <summary>

@@ -22,15 +22,20 @@ The Mods page shows how to use it: the description in the header of `Formations/
 
 - The characters share the line's length: spacing = length / (characters - 1), at least 8 (`MinSpacing`) and at most 40 (`MaxSpacing`). A line
   longer than that keeps 40 between neighbours, centred on the drag's middle.
-- A line too short for everyone at 8 takes as many as fit; the rest stand in ranks behind it, on the side the squad comes from (the side of the
-  line its centre is on), one rank gap behind the other (the spacing, between 8 and 16).
+- A line too short for everyone at 8 takes as many as fit; the rest stand in ranks behind it, on the side away from the way it faces (Facing
+  below), one rank gap behind the other (the spacing, between 8 and 16).
 - The characters nearest the front fill the front rank, and each rank keeps its characters' order along the line, so paths do not cross.
+
+## Facing
+
+The front faces by the way the drag crosses the screen, not by where the squad stands (`FormationDrag.FacingOf`): dragged left to right it faces
+away from the camera, right to left toward it. A drag up or down the screen faces a quarter turn from it the same way (up: left; down: right).
+So a squad steps forward with a left-to-right drag in front of it and turns round with a right-to-left one.
 
 ## Preview
 
 While the drag is held, each character's place is marked in the world (`FormationMarkers`) by the green standing figure Build mode shows at a
-building's usage nodes (`nodemarker.mesh`), turned the way the character will face. The formation faces away from the ranks behind the front,
-so away from the side the squad comes from. After the order the figures shrink away over a second. A figure stands at the dragged line's
+building's usage nodes (`nodemarker.mesh`), turned the way the character will face (Facing above). After the order the figures shrink away over a second. A figure stands at the dragged line's
 height, lifted onto the terrain where the line runs under it; the order itself takes the ground's.
 
 ## Orders

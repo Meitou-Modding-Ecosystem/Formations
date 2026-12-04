@@ -1,5 +1,5 @@
 Drag to set squad formations.
 
-Select two or more characters, then hold the right mouse button on open ground and drag sideways. The line you drag is the front of the formation. Green figures show where each character will stand and which way they will face. Let go and the squad walks into place.
+Select two or more characters, then hold the right mouse button on open ground and drag sideways. The line you drag is the front of the formation. Drag left to right and they face away from the camera; drag right to left and they turn to face it. Green figures show where each character will stand and which way they will face. Let go and the squad walks into place.
 
 A longer drag spaces them further apart. A drag too short for everyone puts the rest in ranks behind the front. A plain right click is still the normal move, and holding Shift queues the formation after the orders they already have.

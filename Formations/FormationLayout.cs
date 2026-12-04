@@ -5,7 +5,7 @@ namespace Formations;
 /// <summary>
 /// Where each character of a dragged formation stands (docs/formations.md "Layout"): the drag is the front line, its length shared out between the
 /// characters. A line too short for all of them at <see cref="MinSpacing"/> takes as many as fit and puts the rest in ranks behind it, on the side
-/// the squad comes from; a line longer than <see cref="MaxSpacing"/> per gap is shortened about its middle. Pure maths on the ground plane (X, Z).
+/// of the given rear (away from the way the front faces); a line longer than <see cref="MaxSpacing"/> per gap is shortened about its middle. Pure maths on the ground plane (X, Z).
 /// </summary>
 public sealed class FormationLayout
 {
