@@ -71,4 +71,21 @@ public sealed class FormationMarkersTests
         markers.Advance(FormationMarkers.FadeSeconds);
         Assert.False(markers.Shown);
     }
+
+    [Fact]
+    public void A_beasts_figure_is_drawn_as_wide_as_its_body()
+    {
+        var meshes = FormationMarkers.Meshes([Vector3.Zero, Vector3.Zero], Vector2.UnitX, 1, [1f, FormationMarkers.ScaleOf([12f], 0)]);
+
+        Assert.Equal(3, FormationMarkers.ScaleOf([12f], 0), 4);
+        Assert.Equal(At(meshes[0].Transform, Vector3.UnitY).Y * 3, At(meshes[1].Transform, Vector3.UnitY).Y, 4);
+    }
+
+    [Fact]
+    public void A_place_without_a_radius_gets_a_persons_figure()
+    {
+        Assert.Equal(1, FormationMarkers.ScaleOf(null, 0));
+        Assert.Equal(1, FormationMarkers.ScaleOf([12f], 3));
+        Assert.Equal(1, FormationMarkers.ScaleOf([0f], 0));
+    }
 }

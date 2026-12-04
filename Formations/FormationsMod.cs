@@ -75,7 +75,8 @@ public sealed class FormationsMod : IMod
         {
             var shown = frame.Snapshot.Characters;
             var step = _drag.Update(_hooks.Held!(frame, MouseButton.Right), frame.Pointer, p => _hooks.MovePoint!(frame, p),
-                id => shown.FirstOrDefault(c => c.Id == id)?.Position, frame.Project);
+                id => shown.FirstOrDefault(c => c.Id == id)?.Position, frame.Project,
+                id => CharacterSize.RadiusOf(shown.FirstOrDefault(c => c.Id == id)));
             Act(frame, step);
         }
 
@@ -90,14 +91,14 @@ public sealed class FormationsMod : IMod
         switch (step.Kind)
         {
             case FormationStepKind.Preview:
-                _markers.Show([.. step.Places.Select(p => OnGround(p.Place))], step.Facing);
+                _markers.Show([.. step.Places.Select(p => OnGround(p.Place))], step.Facing, step.Radii);
                 break;
             case FormationStepKind.Move:
                 _markers.Clear();
                 _context.Interface.MoveSelection(step.Target, step.Queued);
                 break;
             case FormationStepKind.Formation:
-                _markers.Show([.. step.Places.Select(p => OnGround(p.Place))], step.Facing);
+                _markers.Show([.. step.Places.Select(p => OnGround(p.Place))], step.Facing, step.Radii);
                 _markers.Fade();
                 foreach (var order in FormationOrders.Of(step, frame.Tick, _hooks.Points, _hooks.Facings)) _context.Enqueue(order);
                 break;

@@ -28,12 +28,17 @@ public enum FormationStepKind
 
 /// <summary>
 /// One frame's answer of <see cref="FormationDrag.Update"/>: what to do, the press point (a move's target, a formation's centre), each character's
-/// place, whether Shift queued the order and the unit direction (X, Z) the formation's front faces, away from the ranks behind it (zero for a
-/// plain move).
+/// place, whether Shift queued the order, the unit direction (X, Z) the formation's front faces, away from the ranks behind it (zero for a
+/// plain move), and the body radius standing at each place (<see cref="Places"/>' order; empty for a plain move).
 /// </summary>
 public sealed record FormationStep(FormationStepKind Kind, Vector3 Target, IReadOnlyList<(CharacterId Who, Vector3 Place)> Places, bool Queued,
-    Vector2 Facing = default)
+    Vector2 Facing = default, IReadOnlyList<float>? Radii = null)
 {
+    /// <summary>
+    /// The body radius at place <paramref name="i"/>: a person's when the step has none.
+    /// </summary>
+    public float RadiusAt(int i) => Radii is { } radii && i < radii.Count ? radii[i] : FormationLayout.HumanRadius;
+
     /// <summary>
     /// Nothing this frame.
     /// </summary>
@@ -93,6 +98,10 @@ public sealed class FormationDrag
     /// A world point's screen pixel (null behind the camera), or null when not given: the facing then turns away from the squad.
     /// </summary>
     Func<Vector3, Vector2?>? _project;
+    /// <summary>
+    /// A character's body radius (<see cref="CharacterSize"/>), or null when not given: everyone takes a person's room.
+    /// </summary>
+    Func<CharacterId, float>? _radiusOf;
 
     /// <summary>
     /// Whether a press is being followed.
@@ -113,14 +122,15 @@ public sealed class FormationDrag
     /// <summary>
     /// A frame: <paramref name="held"/> whether the right button is still down, <paramref name="pointer"/> its pixel, <paramref name="ground"/>
     /// the ground point under a pixel, <paramref name="positionOf"/> where a character stands now (null: not shown) and <paramref name="project"/>
-    /// a world point's screen pixel, which sets the facing from the drag's way across the screen (<see cref="Facing"/>).
+    /// a world point's screen pixel, which sets the facing from the drag's way across the screen (<see cref="Facing"/>); <paramref name="radiusOf"/>
+    /// is a character's body radius, the room it takes in the line.
     /// </summary>
     public FormationStep Update(bool held, Vector2 pointer, Func<Vector2, Vector3?> ground, Func<CharacterId, Vector3?> positionOf,
-        Func<Vector3, Vector2?>? project = null)
+        Func<Vector3, Vector2?>? project = null, Func<CharacterId, float>? radiusOf = null)
     {
         if (!_pressed) return FormationStep.None;
 
-        (_pointer, _project) = (pointer, project);
+        (_pointer, _project, _radiusOf) = (pointer, project, radiusOf);
 
         _from ??= ground(_pressPixel);
         if (_from is not { } from)
@@ -154,13 +164,13 @@ public sealed class FormationDrag
         var centre = (Flat(from) + Flat(to)) / 2;
         var squad = flat.Aggregate(Vector2.Zero, (sum, p) => sum + p) / flat.Length;
         var rear = Facing((from + to) / 2, Flat(to) - Flat(from)) is { } facing ? centre - facing : squad;
-        var layout = FormationLayout.Of(Flat(from), Flat(to), _who.Length, rear);
-        var slots = layout.Assign(flat);
+        var radii = _who.Select(id => _radiusOf?.Invoke(id) ?? FormationLayout.HumanRadius).ToArray();
+        var layout = FormationLayout.Arrange(Flat(from), Flat(to), flat, radii, rear);
 
         var places = new (CharacterId, Vector3)[_who.Length];
-        for (int i = 0; i < _who.Length; i++) places[i] = (_who[i], Lift(layout.Places[slots[i]], from, to));
+        for (int i = 0; i < _who.Length; i++) places[i] = (_who[i], Lift(layout.Places[i], from, to));
 
-        return new FormationStep(kind, (from + to) / 2, places, _queued, -layout.Back);
+        return new FormationStep(kind, (from + to) / 2, places, _queued, -layout.Back, layout.Radii);
     }
 
     /// <summary>

@@ -34,6 +34,10 @@ public sealed class FormationMarkers
     /// </summary>
     Vector3[] _places = [];
     /// <summary>
+    /// Each place's figure size against a person's (its body radius over <see cref="FormationLayout.HumanRadius"/>).
+    /// </summary>
+    float[] _scales = [];
+    /// <summary>
     /// The unit direction (X, Z) the formation faces.
     /// </summary>
     Vector2 _facing;
@@ -52,9 +56,14 @@ public sealed class FormationMarkers
     public bool Shown => _places.Length > 0;
 
     /// <summary>
-    /// Shows a marker at each of <paramref name="places"/> (on the ground) facing <paramref name="facing"/>, at full size (the drag is held).
+    /// Shows a marker at each of <paramref name="places"/> (on the ground) facing <paramref name="facing"/>, at full size (the drag is held), each
+    /// sized to the body radius at its place (<paramref name="radii"/>; a person's when not given).
     /// </summary>
-    public void Show(IReadOnlyList<Vector3> places, Vector2 facing) => (_places, _facing, _strength, _fading) = ([.. places], facing, 1, false);
+    public void Show(IReadOnlyList<Vector3> places, Vector2 facing, IReadOnlyList<float>? radii = null)
+    {
+        (_places, _facing, _strength, _fading) = ([.. places], facing, 1, false);
+        _scales = [.. places.Select((_, i) => ScaleOf(radii, i))];
+    }
 
     /// <summary>
     /// Starts the shrink (the formation was ordered).
@@ -64,7 +73,7 @@ public sealed class FormationMarkers
     /// <summary>
     /// Hides the markers at once (a plain click, a cancelled drag).
     /// </summary>
-    public void Clear() => (_places, _strength) = ([], 0);
+    public void Clear() => (_places, _scales, _strength) = ([], [], 0);
 
     /// <summary>
     /// A frame of <paramref name="seconds"/>: shrinks the markers while fading.
@@ -83,17 +92,35 @@ public sealed class FormationMarkers
     public void Draw(ModMeshes meshes)
     {
         if (!Shown) return;
-        meshes.Draw(Key, Meshes(_places, _facing, _strength), Tint);
+        meshes.Draw(Key, Meshes(_places, _facing, _strength, _scales), Tint);
     }
 
     /// <summary>
-    /// The figure of every place in <paramref name="places"/>, facing <paramref name="facing"/>, at <paramref name="size"/> of full.
+    /// The figure of every place in <paramref name="places"/>, facing <paramref name="facing"/>, at <paramref name="size"/> of full, each also
+    /// scaled by its entry of <paramref name="scales"/> (1 when not given): a beast's figure as wide as its body.
     /// </summary>
-    public static IReadOnlyList<ModMesh> Meshes(IReadOnlyList<Vector3> places, Vector2 facing, float size)
+    public static IReadOnlyList<ModMesh> Meshes(IReadOnlyList<Vector3> places, Vector2 facing, float size, IReadOnlyList<float>? scales = null)
     {
-        var figure = Matrix4x4.CreateScale(size) * Turn(facing);
-        return [.. places.Select(p => new ModMesh(FigureMesh, figure * Matrix4x4.CreateTranslation(p)))];
+        var turn = Turn(facing);
+        return [.. places.Select((p, i) => new ModMesh(FigureMesh, Figure(size * Scale(scales, i), turn, p)))];
     }
+
+    /// <summary>
+    /// One figure's placement: scaled by <paramref name="size"/>, turned, then moved to <paramref name="place"/>.
+    /// </summary>
+    static Matrix4x4 Figure(float size, Matrix4x4 turn, Vector3 place) =>
+        Matrix4x4.CreateScale(size) * turn * Matrix4x4.CreateTranslation(place);
+
+    /// <summary>
+    /// A figure's size against a person's for a body radius at place <paramref name="i"/> of <paramref name="radii"/>: 1 when not given.
+    /// </summary>
+    public static float ScaleOf(IReadOnlyList<float>? radii, int i) =>
+        radii is { } r && i < r.Count && r[i] > 0 ? r[i] / FormationLayout.HumanRadius : 1;
+
+    /// <summary>
+    /// Entry <paramref name="i"/> of <paramref name="scales"/>, 1 when not given.
+    /// </summary>
+    static float Scale(IReadOnlyList<float>? scales, int i) => scales is { } s && i < s.Count ? s[i] : 1;
 
     /// <summary>
     /// The turn about Y that takes the figure's front (-X) onto <paramref name="facing"/> (X, Z); none for a zero direction.

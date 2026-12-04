@@ -155,4 +155,19 @@ public sealed class FormationDragTests
 
         Assert.Equal(new Vector2(0, -1), preview.Facing);
     }
+
+    [Fact]
+    public void A_beast_in_the_selection_gets_room_for_its_body_and_its_radius_in_the_step()
+    {
+        var drag = new FormationDrag();
+        drag.Press(new(0, 0), false, Pair);
+
+        var step = drag.Update(false, new(14, 0), Ground, Standing, radiusOf: id => id == Pair[1] ? 12 : 4);
+
+        Assert.Equal(FormationStepKind.Formation, step.Kind);
+        var places = step.Places.Select(p => p.Place).ToArray();
+        Assert.True(Vector3.Distance(places[0], places[1]) >= 16 - 1e-3f);
+        Assert.Equal(12, step.RadiusAt(step.Places.ToList().FindIndex(p => p.Who == Pair[1])));
+        Assert.Equal(4, step.RadiusAt(step.Places.ToList().FindIndex(p => p.Who == Pair[0])));
+    }
 }
