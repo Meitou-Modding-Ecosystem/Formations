@@ -85,6 +85,15 @@ One move order holds every character with its own point (`MoveOrder.Points`), so
 On a game without `MoveOrder.Points` each character gets an order of its own and walks at its own pace. Each character turns to its place's facing
 when it arrives (`MoveOrder.Facings`: the front, out of a circle); on a game without it, it keeps the way it walked in, as after any move.
 
+## Following
+
+A squad whose shape is not a line also keeps it while its members follow its leader (a Follow order on the leader, or the squad's own follow):
+the shapes system (`FollowShapes`) gives the engine each follower's station (`SquadFormationSlots`) in the engine's formation frame (X behind
+the leader, Y across), turned with the leader's heading as the game's own formation is. `FollowSlots` lays the shape compactly, bodies 4 apart
+(`FollowSlots.Gap`), with the leader at the front's middle (a circle's leader on the ring). The stations are sent again whenever the shape,
+the leader, the living members or their sizes change, and cleared when the shape goes back to a line, so a line squad follows as the game's
+Formation setting has it. Not saved: they are sent again after a load.
+
 ## Engine hooks
 
 The mod uses four engine calls, found by reflection (`EngineHooks`), so it loads on any Meitou from its floor:
@@ -95,6 +104,7 @@ The mod uses four engine calls, found by reflection (`EngineHooks`), so it loads
 | `ModFrame.MovePoint(Vector2)` | the ground under the press and the pointer | formations are off; the right click is the game's |
 | `MoveOrder.Points` | one order for the whole formation | one order per character |
 | `MoveOrder.Facings` | the characters face the front on arrival | they keep the way they walked in |
+| `SquadFormationSlots` (MeitouClientSandbox fork) | followers keep the squad's shape around the leader | they follow in the game's formation |
 
 The first three came in with upstream PR 1965 and are in Meitou from v0.26.3-nightly.20261204; `MoveOrder.Facings` is in MeitouClientSandbox
 (fork) and reaches players once upstream Meitou releases it. The log says
