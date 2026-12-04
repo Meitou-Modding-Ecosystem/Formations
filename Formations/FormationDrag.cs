@@ -43,7 +43,8 @@ public sealed record FormationStep(FormationStepKind Kind, Vector3 Target, IRead
 /// <summary>
 /// A right press on the ground with a group selected, followed to its release (docs/formations.md "Dragging"): released within
 /// <see cref="DragPixels"/> of the press it is the game's plain move; dragged further, the line from the press to the pointer is the formation's
-/// front (<see cref="FormationLayout"/>), previewed while held and ordered on the release. Host thread; the inputs are given, so it is pure.
+/// front (<see cref="FormationLayout"/>), previewed while held and ordered on the release. It faces by the drag's way across the screen
+/// (<see cref="Facing"/>), the ranks behind it. Host thread; the inputs are given, so it is pure.
 /// </summary>
 public sealed class FormationDrag
 {
@@ -84,6 +85,14 @@ public sealed class FormationDrag
     /// The characters selected at the press.
     /// </summary>
     CharacterId[] _who = [];
+    /// <summary>
+    /// The pointer's pixel last seen, the drag's end on the screen.
+    /// </summary>
+    Vector2 _pointer;
+    /// <summary>
+    /// A world point's screen pixel (null behind the camera), or null when not given: the facing then turns away from the squad.
+    /// </summary>
+    Func<Vector3, Vector2?>? _project;
 
     /// <summary>
     /// Whether a press is being followed.
@@ -103,11 +112,15 @@ public sealed class FormationDrag
 
     /// <summary>
     /// A frame: <paramref name="held"/> whether the right button is still down, <paramref name="pointer"/> its pixel, <paramref name="ground"/>
-    /// the ground point under a pixel and <paramref name="positionOf"/> where a character stands now (null: not shown).
+    /// the ground point under a pixel, <paramref name="positionOf"/> where a character stands now (null: not shown) and <paramref name="project"/>
+    /// a world point's screen pixel, which sets the facing from the drag's way across the screen (<see cref="Facing"/>).
     /// </summary>
-    public FormationStep Update(bool held, Vector2 pointer, Func<Vector2, Vector3?> ground, Func<CharacterId, Vector3?> positionOf)
+    public FormationStep Update(bool held, Vector2 pointer, Func<Vector2, Vector3?> ground, Func<CharacterId, Vector3?> positionOf,
+        Func<Vector3, Vector2?>? project = null)
     {
         if (!_pressed) return FormationStep.None;
+
+        (_pointer, _project) = (pointer, project);
 
         _from ??= ground(_pressPixel);
         if (_from is not { } from)
@@ -138,7 +151,9 @@ public sealed class FormationDrag
     {
         var standing = _who.Select(id => positionOf(id) ?? from).ToArray();
         var flat = standing.Select(Flat).ToArray();
-        var rear = flat.Aggregate(Vector2.Zero, (sum, p) => sum + p) / flat.Length;
+        var centre = (Flat(from) + Flat(to)) / 2;
+        var squad = flat.Aggregate(Vector2.Zero, (sum, p) => sum + p) / flat.Length;
+        var rear = Facing((from + to) / 2, Flat(to) - Flat(from)) is { } facing ? centre - facing : squad;
         var layout = FormationLayout.Of(Flat(from), Flat(to), _who.Length, rear);
         var slots = layout.Assign(flat);
 
@@ -146,6 +161,23 @@ public sealed class FormationDrag
         for (int i = 0; i < _who.Length; i++) places[i] = (_who[i], Lift(layout.Places[slots[i]], from, to));
 
         return new FormationStep(kind, (from + to) / 2, places, _queued, -layout.Back);
+    }
+
+    /// <summary>
+    /// The way the formation faces, from the drag's way across the screen (docs/formations.md "Facing"): dragged left to right it faces away from
+    /// the camera, right to left toward it; in general the drag's screen direction turned a quarter counterclockwise, so the line's normal whose
+    /// screen image points that way. Null without a projection, a drag with no length, or a centre behind the camera.
+    /// </summary>
+    Vector2? Facing(Vector3 centre, Vector2 along)
+    {
+        var drag = _pointer - _pressPixel;
+        if (_project is null || along.LengthSquared() < 1e-6f || drag.LengthSquared() < 1e-6f) return null;
+
+        var normal = Vector2.Normalize(new Vector2(-along.Y, along.X));
+        if (_project(centre) is not { } at || _project(centre + new Vector3(normal.X, 0, normal.Y)) is not { } ahead) return null;
+
+        var wanted = new Vector2(drag.Y, -drag.X);   // screen y grows downward: (1, 0) turns to (0, -1), up the screen
+        return Vector2.Dot(ahead - at, wanted) >= 0 ? normal : -normal;
     }
 
     /// <summary>
