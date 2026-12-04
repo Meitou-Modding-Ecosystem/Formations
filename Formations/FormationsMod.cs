@@ -61,11 +61,10 @@ public sealed class FormationsMod : IMod
     }
 
     /// <summary>
-    /// A right press on the ground: taken when a group is selected (the drag decides on the release what it was), in the shape of the squad most
-    /// of them are in.
+    /// A right press on the ground: taken when a group is selected (the drag decides on the release what it was), each squad of it in its own
+    /// shape, side by side along the drag.
     /// </summary>
-    bool Press(UiPickContext press) =>
-        _drag.Press(press.Pixel, press.Shift, press.Selected, _shapes.ForSelection(press.Selected, press.Snapshot));
+    bool Press(UiPickContext press) => _drag.PressSquads(press.Pixel, press.Shift, _shapes.Squads(press.Selected, press.Snapshot));
 
     /// <summary>
     /// Once a frame: follows the drag and acts on what it answers.

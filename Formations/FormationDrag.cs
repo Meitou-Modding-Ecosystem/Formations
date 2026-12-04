@@ -109,9 +109,9 @@ public sealed class FormationDrag
     /// </summary>
     Func<CharacterId, float>? _radiusOf;
     /// <summary>
-    /// The shape the press lays out.
+    /// The squads the press lays out, each its shape and how many of <see cref="_who"/> (in order) are its.
     /// </summary>
-    FormationShape _shape;
+    (FormationShape Shape, int Count)[] _squads = [];
 
     /// <summary>
     /// Whether a press is being followed.
@@ -122,11 +122,21 @@ public sealed class FormationDrag
     /// A right press on the ground at <paramref name="pixel"/>: true when the drag takes it (at least <see cref="MinCharacters"/> selected); a
     /// drag lays out <paramref name="shape"/>.
     /// </summary>
-    public bool Press(Vector2 pixel, bool queued, IReadOnlyList<CharacterId> selected, FormationShape shape = FormationShape.Line)
-    {
-        if (selected.Count < MinCharacters) return false;
+    public bool Press(Vector2 pixel, bool queued, IReadOnlyList<CharacterId> selected, FormationShape shape = FormationShape.Line) =>
+        PressSquads(pixel, queued, [(selected, shape)]);
 
-        (_pressed, _pressPixel, _from, _to, _queued, _dragging, _who, _shape) = (true, pixel, null, null, queued, false, [.. selected], shape);
+    /// <summary>
+    /// A right press with the selection in <paramref name="squads"/>, each laid out in its own shape side by side along the drag
+    /// (<see cref="FormationShapes.ArrangeSquads"/>): true when the drag takes it (at least <see cref="MinCharacters"/> in all).
+    /// </summary>
+    public bool PressSquads(Vector2 pixel, bool queued, IReadOnlyList<(IReadOnlyList<CharacterId> Who, FormationShape Shape)> squads)
+    {
+        var groups = squads.Where(q => q.Who.Count > 0).ToArray();
+        if (groups.Sum(q => q.Who.Count) < MinCharacters) return false;
+
+        (_pressed, _pressPixel, _from, _to, _queued, _dragging) = (true, pixel, null, null, queued, false);
+        _who = [.. groups.SelectMany(q => q.Who)];
+        _squads = [.. groups.Select(q => (q.Shape, q.Who.Count))];
         return true;
     }
 
@@ -177,7 +187,14 @@ public sealed class FormationDrag
         var squad = flat.Aggregate(Vector2.Zero, (sum, p) => sum + p) / flat.Length;
         var rear = Facing((from + to) / 2, Flat(to) - Flat(from)) is { } facing ? centre - facing : squad;
         var radii = _who.Select(id => _radiusOf?.Invoke(id) ?? FormationLayout.HumanRadius).ToArray();
-        var layout = FormationShapes.Arrange(_shape, Flat(from), Flat(to), flat, radii, rear);
+        var squads = new List<(FormationShape, Vector2[], float[])>(_squads.Length);
+        int first = 0;
+        foreach (var (shape, count) in _squads)
+        {
+            squads.Add((shape, flat[first..(first + count)], radii[first..(first + count)]));
+            first += count;
+        }
+        var layout = FormationShapes.ArrangeSquads(squads, Flat(from), Flat(to), rear);
 
         var places = new (CharacterId, Vector3)[_who.Length];
         for (int i = 0; i < _who.Length; i++) places[i] = (_who[i], Lift(layout.Places[i], from, to));

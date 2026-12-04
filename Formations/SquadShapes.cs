@@ -35,20 +35,15 @@ public sealed class SquadShapes
     }
 
     /// <summary>
-    /// The shape a drag of <paramref name="selected"/> lays out: the shape of the squad most of them are in (the lower squad id on a tie), a
-    /// line when none of them is shown in a squad.
+    /// <paramref name="selected"/> split by squad, each with its shape, in the order the selection names them: the characters not shown in a
+    /// squad together as a line.
     /// </summary>
-    public FormationShape ForSelection(IReadOnlyList<CharacterId> selected, WorldSnapshot snapshot)
+    public IReadOnlyList<(IReadOnlyList<CharacterId> Who, FormationShape Shape)> Squads(IReadOnlyList<CharacterId> selected, WorldSnapshot snapshot)
     {
-        var chosen = new HashSet<CharacterId>(selected);
-        var squad = snapshot.Characters
-            .Where(c => chosen.Contains(c.Id) && c.SquadId >= 0)
-            .GroupBy(c => c.SquadId)
-            .OrderByDescending(g => g.Count())
-            .ThenBy(g => g.Key)
-            .Select(g => (int?)g.Key)
-            .FirstOrDefault();
-        return squad is { } id ? Of(id) : FormationShape.Line;
+        var squadOf = snapshot.Characters.Where(c => c.SquadId >= 0).ToDictionary(c => c.Id, c => c.SquadId);
+        return [.. selected
+            .GroupBy(id => squadOf.TryGetValue(id, out int squad) ? squad : -1)
+            .Select(g => ((IReadOnlyList<CharacterId>)[.. g], g.Key >= 0 ? Of(g.Key) : FormationShape.Line))];
     }
 
     /// <summary>
