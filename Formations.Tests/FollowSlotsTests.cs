@@ -95,4 +95,33 @@ public sealed class FollowSlotsTests
         Assert.True(new FollowShapes(typeof(Shaped)).Available);
         Assert.False(new FollowShapes(null).Available);
     }
+
+    [Fact]
+    public void The_places_are_laid_around_the_mate_the_others_follow_not_the_leader()
+    {
+        CharacterId miu = new(1, 0), zule = new(2, 0), glass = new(3, 0), taban = new(4, 0);
+
+        var head = FollowShapes.Head(miu, [(miu, zule), (zule, CharacterId.None), (glass, zule), (taban, zule)]);
+
+        Assert.Equal(zule, head);
+    }
+
+    [Fact]
+    public void With_nobody_following_a_mate_the_places_are_laid_around_the_leader()
+    {
+        CharacterId miu = new(1, 0), zule = new(2, 0), outsider = new(9, 0);
+
+        Assert.Equal(miu, FollowShapes.Head(miu, [(miu, CharacterId.None), (zule, CharacterId.None)]));
+        Assert.Equal(miu, FollowShapes.Head(miu, [(miu, CharacterId.None), (zule, outsider)]));   // following someone outside the squad
+    }
+
+    [Fact]
+    public void On_a_tie_the_mate_the_leader_follows_is_the_head()
+    {
+        CharacterId miu = new(1, 0), zule = new(2, 0), glass = new(3, 0), taban = new(4, 0);
+
+        var head = FollowShapes.Head(miu, [(miu, taban), (zule, glass), (glass, CharacterId.None), (taban, CharacterId.None)]);
+
+        Assert.Equal(taban, head);
+    }
 }
