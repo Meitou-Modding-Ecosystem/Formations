@@ -25,8 +25,13 @@ queues the formation after the orders in hand as it queues a move.
 
 ## Preview
 
-While the drag is held, a yellow dot shows each character's place, under the HUD and windows (`FormationPreview`). After the order the dots
-fade over a second. A place's height in the preview is the line's height at that point; the order itself takes the ground's.
+While the drag is held, each character's place is marked in the world (`FormationMarkers`): the game's movement marker, smaller and gold,
+stands on the place, and a gold arrow lies on the ground from it toward the way the formation faces. The formation faces away from the ranks
+behind the front, so away from the side the squad comes from. After the order the markers shrink away over a second. A marker stands at the
+dragged line's height, lifted onto the terrain where the line runs under it; the order itself takes the ground's.
+
+The arrow shows the formation's front only: characters do not turn to it when they arrive, and stand facing the way they walked in, as
+after any move.
 
 ## Orders
 
@@ -43,5 +48,5 @@ The mod needs three engine calls, found by reflection (`EngineHooks`), so it loa
 | `ModFrame.MovePoint(Vector2)` | the ground under the press and the pointer | formations are off; the right click is the game's |
 | `MoveOrder.Points` | one order for the whole formation | one order per character |
 
-They come from MeitouClientSandbox PR 182 (fork) and reach players once upstream Meitou releases them. The log says
+They came in with upstream PR 1965 and are in Meitou from v0.26.3-nightly.20261204. The log says
 `no right-drag hooks` when the running game lacks them.

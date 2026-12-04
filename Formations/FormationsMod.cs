@@ -26,9 +26,9 @@ public sealed class FormationsMod : IMod
     /// </summary>
     readonly FormationDrag _drag = new();
     /// <summary>
-    /// The dots showing the places.
+    /// The markers showing the places and the way the formation faces.
     /// </summary>
-    readonly FormationPreview _preview = new();
+    readonly FormationMarkers _markers = new();
     /// <summary>
     /// The mod's context, for its command queue and the plain move.
     /// </summary>
@@ -51,7 +51,6 @@ public sealed class FormationsMod : IMod
         if (_hooks.Points is null) context.Log("no MoveOrder.Points: each character gets an order of its own");
         context.AddWorldPress(Press);
         context.AddFrame(Frame);
-        context.AddUi(_preview);
     }
 
     /// <summary>
@@ -64,19 +63,22 @@ public sealed class FormationsMod : IMod
     /// </summary>
     void Frame(ModFrame frame)
     {
-        _preview.Advance(frame.Seconds);
+        _markers.Advance(frame.Seconds);
         if (frame.WorldNumber != _world)
         {
             _world = frame.WorldNumber;
             _drag.Cancel();
-            _preview.Clear();
+            _markers.Clear();
         }
-        if (!_drag.Active) return;
+        if (_drag.Active)
+        {
+            var shown = frame.Snapshot.Characters;
+            var step = _drag.Update(_hooks.Held!(frame, MouseButton.Right), frame.Pointer, p => _hooks.MovePoint!(frame, p),
+                id => shown.FirstOrDefault(c => c.Id == id)?.Position);
+            Act(frame, step);
+        }
 
-        var shown = frame.Snapshot.Characters;
-        var step = _drag.Update(_hooks.Held!(frame, MouseButton.Right), frame.Pointer, p => _hooks.MovePoint!(frame, p),
-            id => shown.FirstOrDefault(c => c.Id == id)?.Position);
-        Act(frame, step);
+        _markers.Draw(_context.Meshes);
     }
 
     /// <summary>
@@ -87,16 +89,22 @@ public sealed class FormationsMod : IMod
         switch (step.Kind)
         {
             case FormationStepKind.Preview:
-                _preview.Show([.. step.Places.Select(p => frame.Project(p.Place)).OfType<Vector2>()], frame.ScreenSize.X);
+                _markers.Show([.. step.Places.Select(p => OnGround(p.Place))], step.Facing);
                 break;
             case FormationStepKind.Move:
-                _preview.Clear();
+                _markers.Clear();
                 _context.Interface.MoveSelection(step.Target, step.Queued);
                 break;
             case FormationStepKind.Formation:
-                _preview.Fade();
+                _markers.Show([.. step.Places.Select(p => OnGround(p.Place))], step.Facing);
+                _markers.Fade();
                 foreach (var order in FormationOrders.Of(step, frame.Tick, _hooks.Points)) _context.Enqueue(order);
                 break;
         }
     }
+
+    /// <summary>
+    /// A place lifted onto the terrain where the dragged line runs under it (the line's own height stands on a floor or over a dip).
+    /// </summary>
+    Vector3 OnGround(Vector3 place) => place with { Y = MathF.Max(place.Y, _context.Terrain.HeightAt(place.X, place.Z)) };
 }

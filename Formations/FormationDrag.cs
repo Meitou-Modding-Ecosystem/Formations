@@ -28,9 +28,11 @@ public enum FormationStepKind
 
 /// <summary>
 /// One frame's answer of <see cref="FormationDrag.Update"/>: what to do, the press point (a move's target, a formation's centre), each character's
-/// place and whether Shift queued the order.
+/// place, whether Shift queued the order and the unit direction (X, Z) the formation's front faces, away from the ranks behind it (zero for a
+/// plain move).
 /// </summary>
-public sealed record FormationStep(FormationStepKind Kind, Vector3 Target, IReadOnlyList<(CharacterId Who, Vector3 Place)> Places, bool Queued)
+public sealed record FormationStep(FormationStepKind Kind, Vector3 Target, IReadOnlyList<(CharacterId Who, Vector3 Place)> Places, bool Queued,
+    Vector2 Facing = default)
 {
     /// <summary>
     /// Nothing this frame.
@@ -143,7 +145,7 @@ public sealed class FormationDrag
         var places = new (CharacterId, Vector3)[_who.Length];
         for (int i = 0; i < _who.Length; i++) places[i] = (_who[i], Lift(layout.Places[slots[i]], from, to));
 
-        return new FormationStep(kind, (from + to) / 2, places, _queued);
+        return new FormationStep(kind, (from + to) / 2, places, _queued, -layout.Back);
     }
 
     /// <summary>
