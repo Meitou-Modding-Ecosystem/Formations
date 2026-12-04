@@ -1,13 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The template's mod: rename the folder, this file, the assembly and the namespace to your mod's name (README "Use this template").
-    Built against the game's assemblies, never copied: the game loads them.
+    The Formations mod (docs/formations.md). Built against the game's assemblies, never copied: the game loads them.
   -->
 
   <PropertyGroup>
-    <AssemblyName>ExampleMod</AssemblyName>
-    <RootNamespace>ExampleMod</RootNamespace>
+    <AssemblyName>Formations</AssemblyName>
+    <RootNamespace>Formations</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
@@ -19,6 +18,10 @@
 
   <ItemGroup>
     <None Include="meitou.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The data mod the game loads the code mod through: no records, only the header's author and description (the usage the Mods page shows). -->
+    <None Include="Formations.mod" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The header's text, written into Formations.mod by tools/write-mod-header.py; copied so the tests compare the two. -->
+    <None Include="description.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

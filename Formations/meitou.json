@@ -1,0 +1,10 @@
+{
+  "id": "formations",
+  "version": "0.8.4",
+  "apiVersion": 2,
+  "gameVersion": ">=0.26.3",
+  "assemblies": [
+    "Formations.dll"
+  ],
+  "entry": "Formations.FormationsMod"
+}
