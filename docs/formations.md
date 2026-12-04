@@ -20,11 +20,19 @@ The Mods page shows how to use it: the description in the header of `Formations/
 
 `FormationLayout` (world units, on the ground plane):
 
-- The characters share the line's length: spacing = length / (characters - 1), at least 8 (`MinSpacing`) and at most 40 (`MaxSpacing`). A line
-  longer than that keeps 40 between neighbours, centred on the drag's middle.
-- A line too short for everyone at 8 takes as many as fit; the rest stand in ranks behind it (opposite the way it faces, below), one rank gap
-  behind the other (the spacing, between 8 and 16).
+- Each character takes the room of its body (Sizes, below): neighbours stand body to body at the least, and the drag's spare length goes into
+  equal gaps between them, at most 32. For people (radius 4) that is a spacing of length / (characters - 1), from 8 (`MinSpacing`) to 40
+  (`MaxSpacing`); a longer line keeps the widest spacing, centred on the drag's middle.
+- A line too short for everyone takes as many as fit at the bodies' mean width; the rest stand in ranks behind it (opposite the way it faces,
+  below). Each rank stands behind the one before by the two ranks' largest radii plus the gap, at most 8 (for people a rank gap of 8 to 16).
 - The characters nearest the front fill the front rank, and each rank keeps its characters' order along the line, so paths do not cross.
+
+## Sizes
+
+A character's body radius (`CharacterSize`) is its race's `pathfind footprint radius` (a Greenlander's 4, what the engine's paths and bodies keep
+clear) times the size it is drawn at (`CharacterSnapshot.Scale`: an animal's grows with age), as the engine's own body radius is; a character
+whose race is not shown counts as a person. So a Garru, a bull or a crab takes more of the line than a person, and a young one less than a grown
+one.
 
 ## Facing
 
@@ -36,7 +44,7 @@ counterclockwise (dragged up the screen it faces left), taken as the dragged lin
 ## Preview
 
 While the drag is held, each character's place is marked in the world (`FormationMarkers`) by the green standing figure Build mode shows at a
-building's usage nodes (`nodemarker.mesh`), turned the way the character will face. After the order the figures shrink away over a second. A figure stands at the dragged line's
+building's usage nodes (`nodemarker.mesh`), turned the way the character will face and scaled by its body radius over a person's 4. After the order the figures shrink away over a second. A figure stands at the dragged line's
 height, lifted onto the terrain where the line runs under it; the order itself takes the ground's.
 
 ## Orders

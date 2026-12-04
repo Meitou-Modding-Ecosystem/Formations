@@ -76,4 +76,80 @@ public sealed class FormationLayoutTests
         Assert.True(slots[1] < 2 && slots[3] < 2);
         Assert.True(slots[0] >= 2 && slots[2] >= 2);
     }
+
+    [Fact]
+    public void A_beast_takes_the_room_of_its_body_in_the_line()
+    {
+        var layout = FormationLayout.Of(new(0, 0), new(32, 0), [4f, 12f, 4f], new(16, -50));
+
+        Assert.Equal([3], layout.Ranks);
+        Assert.Equal([new(0, 0), new(16, 0), new(32, 0)], layout.Places);
+        Assert.Equal([4f, 12f, 4f], layout.Radii);
+    }
+
+    [Fact]
+    public void The_drags_spare_length_goes_into_even_gaps_between_bodies()
+    {
+        var layout = FormationLayout.Of(new(0, 0), new(52, 0), [4f, 12f, 4f], new(26, -50));
+
+        Assert.Equal([new(0, 0), new(26, 0), new(52, 0)], layout.Places);
+        Assert.Equal(FormationLayout.MinSpacing + 10, layout.Spacing, 3);
+    }
+
+    [Fact]
+    public void A_rank_of_beasts_stands_back_by_the_largest_bodies_of_both_ranks()
+    {
+        var layout = FormationLayout.Of(new(0, 0), new(24, 0), [4f, 4f, 12f, 12f], new(12, -50));
+
+        Assert.Equal([2, 2], layout.Ranks);
+        Assert.Equal(new Vector2(-8, -24), layout.Places[2]);
+        Assert.Equal(new Vector2(32, -24), layout.Places[3]);
+    }
+
+    [Fact]
+    public void Fewer_beasts_than_people_fit_in_the_front_rank_of_a_drag()
+    {
+        var people = FormationLayout.Of(new(0, 0), new(40, 0), [4f, 4f, 4f, 4f, 4f, 4f], new(20, -50));
+        var bulls = FormationLayout.Of(new(0, 0), new(40, 0), [12f, 12f, 12f, 12f, 12f, 12f], new(20, -50));
+
+        Assert.Equal(6, people.Ranks[0]);
+        Assert.Equal(2, bulls.Ranks[0]);
+    }
+
+    [Theory]
+    [InlineData(10f)]
+    [InlineData(30f)]
+    [InlineData(200f)]
+    public void No_two_bodies_overlap_whatever_their_sizes(float length)
+    {
+        float[] radii = [4, 12, 4, 7, 16, 4, 4, 9, 4];
+        var layout = FormationLayout.Of(new(0, 0), new(length, 0), radii, new(0, -50));
+
+        for (int a = 0; a < radii.Length; a++)
+            for (int b = a + 1; b < radii.Length; b++)
+                Assert.True(Vector2.Distance(layout.Places[a], layout.Places[b]) >= layout.Radii[a] + layout.Radii[b] - 1e-3f, $"{a} and {b}");
+    }
+
+    [Fact]
+    public void Arranging_people_gives_each_the_place_assign_would()
+    {
+        Vector2[] standing = [new(50, -30), new(0, -30), new(25, -10), new(10, -60)];
+        var layout = FormationLayout.Of(new(0, 0), new(FormationLayout.MinSpacing * 2, 0), 4, new(0, -100));
+        var slots = layout.Assign(standing);
+
+        var arranged = FormationLayout.Arrange(new(0, 0), new(FormationLayout.MinSpacing * 2, 0), standing, [4f, 4f, 4f, 4f], new(0, -100));
+
+        for (int i = 0; i < standing.Length; i++) Assert.Equal(layout.Places[slots[i]], arranged.Places[i]);
+    }
+
+    [Fact]
+    public void Arranging_keeps_each_characters_own_radius_with_its_place()
+    {
+        Vector2[] standing = [new(30, -20), new(0, -20)];
+        var layout = FormationLayout.Arrange(new(0, 0), new(16, 0), standing, [12f, 4f], new(8, -50));
+
+        Assert.Equal([12f, 4f], layout.Radii);
+        Assert.True(layout.Places[1].X < layout.Places[0].X);
+        Assert.Equal(16, Vector2.Distance(layout.Places[0], layout.Places[1]), 3);
+    }
 }
