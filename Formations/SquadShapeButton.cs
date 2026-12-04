@@ -27,6 +27,19 @@ public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action
     /// </summary>
     public const string ButtonFont = "Kenshi_PaintedTextFont_Medium";
     /// <summary>
+    /// The button look: the skin, the painted font and the skin's own text colours for normal, hover, pressed and disabled (as DELETE).
+    /// </summary>
+    public static readonly UiStyle Look = new()
+    {
+        Skin = ButtonSkin,
+        FontName = ButtonFont,
+        TextAlign = "Center",
+        Text = new(0.4f, 0.380392f, 0.356863f, 1),
+        Hover = new(0.505882f, 0.4f, 0.207843f, 1),
+        Active = new(0.247059f, 0.211765f, 0.176471f, 1),
+        Disabled = new(0, 0, 0, 1),
+    };
+    /// <summary>
     /// The text colour of the shape the squad has, in the open list.
     /// </summary>
     public static readonly Vector4 ChosenColour = new(1f, 0.85f, 0.45f, 1);
@@ -58,8 +71,7 @@ public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action
 
     public void Register(UiRegistration registration)
     {
-        var look = new UiStyle { Skin = ButtonSkin, FontName = ButtonFont, TextAlign = "Center" };
-        string style = registration.RegisterStyle("squad-shape", look);
+        string style = registration.RegisterStyle("squad-shape", Look);
         string toggle = registration.RegisterAction("toggle-shapes", context => Toggle(context.Argument));
         string pick = registration.RegisterAction("pick-shape", context => Pick(context.Argument));
         registration.AddScreenControls(Overview, UiScreens.SquadCells, UiAnchorPlacement.Inside,
@@ -106,7 +118,7 @@ public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action
         {
             Placement = RowPlacement(index),
             Style = style,
-            Text = FormationShapes.Name(shape),
+            Text = FormationShapes.Name(shape).ToUpperInvariant(),
             Action = pick,
             Argument = Key(squad) + ":" + FormationShapes.Name(shape),
             TextColour = shape == chosen ? ChosenColour : null,
@@ -119,9 +131,9 @@ public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action
         Placement with { Height = UiLength.Percent(RowPercent), Top = UiLength.Percent(ListTopPercent + index * RowPercent) };
 
     /// <summary>
-    /// The button's text for <paramref name="shape"/>.
+    /// The button's text for <paramref name="shape"/>, in capitals as the game's own button captions.
     /// </summary>
-    public static string Caption(FormationShape shape) => $"Formation: {FormationShapes.Name(shape)}";
+    public static string Caption(FormationShape shape) => $"FORMATION: {FormationShapes.Name(shape).ToUpperInvariant()}";
 
     /// <summary>
     /// A squad id as an action argument.
