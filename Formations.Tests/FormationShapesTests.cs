@@ -43,7 +43,7 @@ public sealed class FormationShapesTests
         for (int i = 0; i < FormationShapes.All.Count; i++) seen.Add(shape = FormationShapes.Next(shape));
 
         Assert.Equal([FormationShape.Box, FormationShape.Circle, FormationShape.Wedge, FormationShape.Column, FormationShape.Line], seen);
-        Assert.Equal("Formation: Wedge", SquadShapeButton.Caption(FormationShape.Wedge));
+        Assert.Equal("FORMATION: WEDGE", SquadShapeButton.Caption(FormationShape.Wedge));
     }
 
     [Fact]
