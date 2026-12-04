@@ -32,6 +32,27 @@ public static class FollowSlots
     }
 
     /// <summary>
+    /// As <see cref="Of(FormationShape, IReadOnlyList{float}, int)"/>, or with <paramref name="ahead"/> the leader walking alone in front: the
+    /// shape is laid of the others only, its front's middle one body and <see cref="Gap"/> behind the leader (a circle behind one person).
+    /// </summary>
+    public static Vector2[] Of(FormationShape shape, IReadOnlyList<float> radii, int head, bool ahead)
+    {
+        if (!ahead || radii.Count < 2) return Of(shape, radii, head);
+
+        int[] rest = [.. Enumerable.Range(0, radii.Count).Where(i => i != head)];
+        float[] restRadii = [.. rest.Select(i => radii[i])];
+        var laid = Of(shape, restRadii, 0);
+
+        // The shape's front, its foremost body's edge, goes a gap behind the leader's back.
+        float front = laid.Select((p, k) => p.X - restRadii[k]).Min();
+        var back = new Vector2(radii[head] + Gap - front, 0);
+
+        var slots = new Vector2[radii.Count];
+        for (int k = 0; k < rest.Length; k++) slots[rest[k]] = laid[k] + back;
+        return slots;
+    }
+
+    /// <summary>
     /// The drag's length that lays <paramref name="shape"/> compactly: the bodies of its front side by side, <see cref="Gap"/> apart.
     /// </summary>
     public static float Length(FormationShape shape, IReadOnlyList<float> radii)

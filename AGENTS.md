@@ -78,4 +78,5 @@ A `needs-release` label means the merged change only reaches players after promo
 - Per-squad shapes (line, box, circle, wedge, column): a button on each squad box of the Squads tab (`UiScreens.SquadCells`), the choice kept
   and saved by the `squad-shapes` system keyed by members' lasting ids.
 - Followers keep a squad's shape through `SquadFormationSlots` (MeitouClientSandbox fork, not yet upstream), found by reflection in
-  `Formations/FollowShapes.cs`; without it they follow in the game's formation.
+  `Formations/FollowShapes.cs`; without it they follow in the game's formation. A tick box beside the shape button puts the leader alone
+  in front of the shape (`SetSquadLeaderAhead`, saved with the shape).

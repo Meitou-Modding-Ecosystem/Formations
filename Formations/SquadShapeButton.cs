@@ -7,7 +7,8 @@ namespace Formations;
 /// <summary>
 /// The formation drop-down on each squad's box in the overview's Squads tab (docs/formations.md "Shapes"): a button in the box's top strip,
 /// between the name box and the size count, drawn as the box's DELETE button, shows the squad's shape; a click opens the list of shapes under it
-/// (over the portraits), and a click on one sets it and closes the list, as does a second click on the button. One list is open at a time.
+/// (over the portraits), and a click on one sets it and closes the list, as does a second click on the button. One list is open at a time. A tick
+/// box beside it sets whether the squad's leader walks alone ahead of the formation when the squad follows.
 /// </summary>
 public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action<SimCommand> enqueue) : IUiExtension
 {
@@ -25,7 +26,21 @@ public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action
     /// Where the button sits in a squad box: the share of the box's width and height (left, top, width, height) free between the name box
     /// (to 37%) and the size count (from 70%), level with DELETE (<c>Kenshi_SquadBox.layout</c>).
     /// </summary>
-    public static readonly UiPlacement Placement = new(UiLength.Percent(29), UiLength.Percent(19.5f), UiLength.Percent(39.5f), UiLength.Percent(4.9f));
+    public static readonly UiPlacement Placement = new(UiLength.Percent(24.5f), UiLength.Percent(19.5f), UiLength.Percent(39.5f), UiLength.Percent(4.9f));
+
+    /// <summary>
+    /// Where the leader-ahead tick box sits: right of the button, before the size count, level with it.
+    /// </summary>
+    public static readonly UiPlacement TickPlacement =
+        new(UiLength.Percent(3.5f), UiLength.Percent(15), UiLength.Percent(65), UiLength.Percent(7.2f));
+    /// <summary>
+    /// The game's tick box skin. A mod node can't set the skin's checked state, so a ticked box shows an X.
+    /// </summary>
+    public const string TickSkin = "Kenshi_TickBoxSkin";
+    /// <summary>
+    /// The text of a ticked box.
+    /// </summary>
+    public const string Ticked = "X";
 
     /// <summary>
     /// The DELETE button's look: the <c>Kenshi_Button1</c> template's skin, painted font and centred text, and the skin's text colours (normal,
@@ -63,7 +78,8 @@ public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action
     /// <summary>
     /// The registered names (set in <see cref="Register"/>; plain ones before, as in the tests).
     /// </summary>
-    string _style = "squad-shape", _listStyle = "squad-shape-list", _toggle = "toggle-shape", _choose = "choose-shape";
+    string _style = "squad-shape", _listStyle = "squad-shape-list", _tickStyle = "squad-lead-tick", _toggle = "toggle-shape",
+        _choose = "choose-shape", _tick = "toggle-lead";
     /// <summary>
     /// The squad whose list is open, null for none.
     /// </summary>
@@ -79,6 +95,8 @@ public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action
     {
         _style = registration.RegisterStyle("squad-shape", Look);
         _listStyle = registration.RegisterStyle("squad-shape-list", new UiStyle { Skin = ListSkin });
+        _tickStyle = registration.RegisterStyle("squad-lead-tick", Look with { Skin = TickSkin });
+        _tick = registration.RegisterAction("toggle-lead", context => ToggleLead(context.Argument));
         _toggle = registration.RegisterAction("toggle-shape", context => Toggle(context.Argument));
         _choose = registration.RegisterAction("choose-shape", context => Choose(context.Argument));
         registration.AddScreenControls(Overview, UiScreens.SquadCells, UiAnchorPlacement.Inside,
@@ -103,6 +121,15 @@ public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action
             Action = _toggle,
             Argument = Text(squad),
             Tooltip = "Formation for a right-drag of this squad. Click to choose.",
+        });
+        root.Children.Add(new UiNode("squad-lead-tick", UiNodeKind.Button)
+        {
+            Placement = TickPlacement,
+            Style = _tickStyle,
+            Text = shapes.LeaderAhead(squad) ? Ticked : "",
+            Action = _tick,
+            Argument = Text(squad),
+            Tooltip = "Leader in front: when the squad follows its leader, the leader walks alone ahead and the formation follows behind.",
         });
         if (_open != squad) return root;
 
@@ -151,6 +178,18 @@ public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action
         if (shapes.Of(squad) == shape) return;
         shapes.Ask(squad, shape);
         enqueue(new SetSquadShape(squad, shape) { Tick = tick() });
+    }
+
+    /// <summary>
+    /// A click on the tick box of the squad named by <paramref name="argument"/>: flips whether its leader walks ahead of the formation.
+    /// </summary>
+    public void ToggleLead(string argument)
+    {
+        if (!int.TryParse(argument, NumberStyles.Integer, CultureInfo.InvariantCulture, out int squad)) return;
+
+        bool ahead = !shapes.LeaderAhead(squad);
+        shapes.AskLeaderAhead(squad, ahead);
+        enqueue(new SetSquadLeaderAhead(squad, ahead) { Tick = tick() });
     }
 
     /// <summary>

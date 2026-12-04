@@ -25,6 +25,16 @@ public sealed class FormationShapesTests
     static float[] People(int n) => [.. Enumerable.Repeat(FormationLayout.HumanRadius, n)];
 
     /// <summary>
+    /// The open list of a squad box's controls, null when closed.
+    /// </summary>
+    static Meitou.Game.Ui.UiNode? List(Meitou.Game.Ui.UiNode box) => box.Children.SingleOrDefault(c => c.Id == "squad-shape-list");
+
+    /// <summary>
+    /// The leader-ahead tick box of a squad box's controls.
+    /// </summary>
+    static Meitou.Game.Ui.UiNode Tick(Meitou.Game.Ui.UiNode box) => box.Children.Single(c => c.Id == "squad-lead-tick");
+
+    /// <summary>
     /// Asserts no two bodies of <paramref name="layout"/> overlap.
     /// </summary>
     static void NoOverlap(ShapedLayout layout)
@@ -181,15 +191,21 @@ public sealed class FormationShapesTests
         var saved = new MemoryStream();
         using (var writer = new BinaryWriter(saved, System.Text.Encoding.UTF8, leaveOpen: true))
         {
-            writer.Write((byte)1);
-            writer.Write(2);
+            writer.Write((byte)2);
+            writer.Write(3);
             writer.Write((byte)FormationShape.Wedge);
+            writer.Write(false);
             writer.Write(2);
             writer.Write(11UL);
             writer.Write(12UL);
             writer.Write((byte)99);                                 // a shape this build does not know: dropped
+            writer.Write(true);
             writer.Write(1);
             writer.Write(13UL);
+            writer.Write((byte)FormationShape.Line);                // a line with its leader ahead
+            writer.Write(true);
+            writer.Write(1);
+            writer.Write(14UL);
         }
 
         var system = new SquadShapesSystem(new SquadShapes());
@@ -200,12 +216,17 @@ public sealed class FormationShapesTests
 
         again.Position = 0;
         using var reader = new BinaryReader(again);
-        Assert.Equal(1, reader.ReadByte());
-        Assert.Equal(1, reader.ReadInt32());
+        Assert.Equal(2, reader.ReadByte());
+        Assert.Equal(2, reader.ReadInt32());
         Assert.Equal((byte)FormationShape.Wedge, reader.ReadByte());
+        Assert.False(reader.ReadBoolean());
         Assert.Equal(2, reader.ReadInt32());
         Assert.Equal(11UL, reader.ReadUInt64());
         Assert.Equal(12UL, reader.ReadUInt64());
+        Assert.Equal((byte)FormationShape.Line, reader.ReadByte());
+        Assert.True(reader.ReadBoolean());
+        Assert.Equal(1, reader.ReadInt32());
+        Assert.Equal(14UL, reader.ReadUInt64());
     }
 
     [Fact]
@@ -290,14 +311,15 @@ public sealed class FormationShapesTests
         var dropdown = new SquadShapeButton(new SquadShapes(), () => 5, sent.Add);
 
         var closed = dropdown.Node(3, now: 0);
-        Assert.Equal("FORMATION: LINE", Assert.Single(closed.Children).Text);
+        Assert.Equal("FORMATION: LINE", closed.Children[0].Text);
+        Assert.Null(List(closed));
 
         dropdown.Toggle("3");
         var open = dropdown.Node(3, now: 10);
-        var rows = open.Children[1].Children;
+        var rows = List(open)!.Children;
         Assert.Equal(["LINE", "BOX", "CIRCLE", "WEDGE", "COLUMN"], rows.Select(r => r.Text));
         Assert.Equal(SquadShapeButton.ChosenText, rows[0].TextColour);
-        Assert.Single(dropdown.Node(4, now: 20).Children);                    // another squad's box stays closed
+        Assert.Null(List(dropdown.Node(4, now: 20)));                    // another squad's box stays closed
         Assert.Empty(sent);
     }
 
@@ -309,13 +331,15 @@ public sealed class FormationShapesTests
         var dropdown = new SquadShapeButton(shapes, () => 5, sent.Add);
         dropdown.Toggle("3");
 
-        var wedge = dropdown.Node(3, now: 0).Children[1].Children.Single(r => r.Text == "WEDGE");
+        var wedge = List(dropdown.Node(3, now: 0))!.Children.Single(r => r.Text == "WEDGE");
         dropdown.Choose(wedge.Argument);
 
         Assert.Equal(new SetSquadShape(3, FormationShape.Wedge) { Tick = 5 }, Assert.Single(sent));
         Assert.Equal(FormationShape.Wedge, shapes.Of(3));
         Assert.False(dropdown.IsOpen(3));
-        Assert.Equal("FORMATION: WEDGE", Assert.Single(dropdown.Node(3, now: 10).Children).Text);
+        var after = dropdown.Node(3, now: 10);
+        Assert.Equal("FORMATION: WEDGE", after.Children[0].Text);
+        Assert.Null(List(after));
     }
 
     [Fact]
@@ -329,6 +353,53 @@ public sealed class FormationShapesTests
 
         dropdown.Toggle("3");
         dropdown.Node(3, now: 0);
-        Assert.Single(dropdown.Node(3, now: 5000).Children);                  // the tab was not drawn for five seconds
+        Assert.Null(List(dropdown.Node(3, now: 5000)));                  // the tab was not drawn for five seconds
+    }
+
+    [Fact]
+    public void The_tick_box_sets_the_leader_walking_ahead_and_a_second_click_clears_it()
+    {
+        var shapes = new SquadShapes();
+        var sent = new List<SimCommand>();
+        var dropdown = new SquadShapeButton(shapes, () => 7, sent.Add);
+        Assert.Equal("", Tick(dropdown.Node(3, now: 0)).Text);
+
+        dropdown.ToggleLead(Tick(dropdown.Node(3, now: 0)).Argument);
+        Assert.Equal(SquadShapeButton.Ticked, Tick(dropdown.Node(3, now: 10)).Text);
+        Assert.True(shapes.LeaderAhead(3));
+        Assert.False(shapes.LeaderAhead(4));
+
+        dropdown.ToggleLead("3");
+        Assert.Equal([new SetSquadLeaderAhead(3, true) { Tick = 7 }, new SetSquadLeaderAhead(3, false) { Tick = 7 }], sent);
+        Assert.False(shapes.LeaderAhead(3));
+    }
+
+    [Fact]
+    public void A_version_1_save_loads_with_no_leader_ahead_and_saves_again_as_version_2()
+    {
+        var saved = new MemoryStream();
+        using (var writer = new BinaryWriter(saved, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            writer.Write((byte)1);
+            writer.Write(1);
+            writer.Write((byte)FormationShape.Box);
+            writer.Write(1);
+            writer.Write(21UL);
+        }
+
+        var system = new SquadShapesSystem(new SquadShapes());
+        saved.Position = 0;
+        system.Read(saved);
+        var again = new MemoryStream();
+        system.Write(again);
+
+        again.Position = 0;
+        using var reader = new BinaryReader(again);
+        Assert.Equal(2, reader.ReadByte());
+        Assert.Equal(1, reader.ReadInt32());
+        Assert.Equal((byte)FormationShape.Box, reader.ReadByte());
+        Assert.False(reader.ReadBoolean());
+        Assert.Equal(1, reader.ReadInt32());
+        Assert.Equal(21UL, reader.ReadUInt64());
     }
 }

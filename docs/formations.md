@@ -34,7 +34,9 @@ Each squad has a formation shape, chosen on the overview's Squads tab from a dro
 the box's DELETE button is (its skin `Kenshi_Button1Skin`, painted font and text colours: a mod node names a skin, not the `Kenshi_Button1`
 template, and always sets its text colour). A click opens the list of shapes under it, over the portraits (Line, Box, Circle, Wedge, Column;
 the squad's own in the skin's checked colour); a click on one sets it and closes the list, as does a second click on the button or leaving
-the Squads tab. A new squad is a Line. `FormationShapes` lays them out:
+the Squads tab. A new squad is a Line. A tick box right of the button (skin `Kenshi_TickBoxSkin`; a mod node can't set the skin's checked
+state, so a ticked box shows an X) sets the leader walking ahead when the squad follows ("Following"); the choice is saved with the shape.
+`FormationShapes` lays them out:
 
 - **Line**: the layout above.
 - **Box**: the drag is the front edge; at most the square root of the count stand in front (fewer when the drag is too short for them), and
@@ -98,6 +100,10 @@ The stations are measured from the squad mate the members follow (`FollowShapes.
 leader's choice, then squad order, on a tie), else the leader. The engine aims each follower at the character it follows plus its station, so a
 layout measured from the leader while everyone follows another mate left that mate's place empty and the leader outside the shape (it kept a
 station of the game's own formation). Whoever is followed stands at the origin and the leader takes a place like any member.
+
+With the squad's leader-ahead box ticked (`SetSquadLeaderAhead`), whoever is followed walks alone in front: the shape is laid of the others only
+and set behind it, its foremost body's edge one gap behind the followed one's back (`FollowSlots.Of(..., ahead: true)`), so a circle follows as
+a ring behind one person. A line squad with the box ticked gets stations too: the line marches abreast behind its leader.
 
 ## Engine hooks
 

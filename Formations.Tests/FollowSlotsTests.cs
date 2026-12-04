@@ -124,4 +124,38 @@ public sealed class FollowSlotsTests
 
         Assert.Equal(taban, head);
     }
+
+    [Theory]
+    [InlineData(FormationShape.Line)]
+    [InlineData(FormationShape.Box)]
+    [InlineData(FormationShape.Circle)]
+    [InlineData(FormationShape.Wedge)]
+    [InlineData(FormationShape.Column)]
+    public void A_leader_ahead_walks_alone_in_front_with_the_whole_shape_behind(FormationShape shape)
+    {
+        float[] radii = [4, 4, 7, 4, 10, 4, 4, 4, 4];
+
+        var slots = FollowSlots.Of(shape, radii, 0, ahead: true);
+
+        Assert.Equal(Vector2.Zero, slots[0]);
+        for (int i = 1; i < slots.Length; i++)
+            Assert.True(slots[i].X - radii[i] >= radii[0] + FollowSlots.Gap - 1e-3f, $"{shape}: {i} at {slots[i]} is not behind the leader");
+        Assert.Equal(radii[0] + FollowSlots.Gap, Enumerable.Range(1, 8).Min(i => slots[i].X - radii[i]), 3);   // the shape's front a gap behind
+        for (int a = 1; a < slots.Length; a++)
+            for (int b = a + 1; b < slots.Length; b++)
+                Assert.True(Vector2.Distance(slots[a], slots[b]) >= radii[a] + radii[b] - 1e-3f, $"{shape}: {a} and {b}");
+    }
+
+    [Fact]
+    public void A_circle_behind_its_leader_keeps_every_other_member_on_the_ring()
+    {
+        var slots = FollowSlots.Of(FormationShape.Circle, People(9), 0, ahead: true);
+        var ring = slots[1..];
+        var centre = new Vector2(ring.Average(s => s.X), ring.Average(s => s.Y));
+
+        float radius = Vector2.Distance(ring[0], centre);
+        Assert.All(ring, s => Assert.Equal(radius, Vector2.Distance(s, centre), 2));
+        Assert.True(centre.X > radius, "the ring is behind the leader");
+        Assert.Equal(0, centre.Y, 2);
+    }
 }
