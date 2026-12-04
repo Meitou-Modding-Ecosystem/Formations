@@ -8,7 +8,7 @@ namespace Formations;
 /// <summary>
 /// Keeps each squad's followers at its shape's places while they follow its leader (docs/formations.md "Following"): for a squad whose shape is
 /// not a line it sends the engine's <c>SquadFormationSlots</c> (MeitouClientSandbox fork, found by reflection) whenever its shape, leader, members
-/// or their sizes change, and clears it when the shape goes back to a line. Without the command the squads follow as the game's formation has them.
+/// the member they follow, or their sizes change, and clears it when the shape goes back to a line. Without the command the squads follow as the game's formation has them.
 /// World thread (the shapes system's step).
 /// </summary>
 public sealed class FollowShapes
@@ -82,18 +82,56 @@ public sealed class FollowShapes
     public void Reset() => _sent.Clear();
 
     /// <summary>
-    /// The squad's living members with their body radii, the leader first; null without a living leader.
+    /// The squad's living members with their body radii, the one they follow first (<see cref="Followed"/>); null without one.
     /// </summary>
     static List<(CharacterId Id, float Radius)>? Members(World world, Squad squad)
     {
         var table = world.Characters;
-        if (squad.Leader.IsNone || !table.IsAlive(squad.Leader)) return null;
+        var living = squad.Members.Where(table.IsAlive).ToList();
+        if (Followed(world, squad, living) is not { } head) return null;
 
-        var members = new List<(CharacterId, float)> { (squad.Leader, RadiusOf(world, squad.Leader)) };
-        foreach (var m in squad.Members)
-            if (m != squad.Leader && table.IsAlive(m)) members.Add((m, RadiusOf(world, m)));
+        var members = new List<(CharacterId, float)> { (head, RadiusOf(world, head)) };
+        foreach (var m in living)
+            if (m != head) members.Add((m, RadiusOf(world, m)));
         return members;
     }
+
+    /// <summary>
+    /// The member the shape is laid around: the squad mate most of its living members follow (a follower aims at the one it follows plus its
+    /// slot, so the shape must have that one at its origin), else the leader; null when neither is alive.
+    /// </summary>
+    static CharacterId? Followed(World world, Squad squad, List<CharacterId> living)
+    {
+        var table = world.Characters;
+        var chosen = Most(living.Select(m => FollowsOf(world, m, squad.Leader)).Where(f => !f.IsNone && living.Contains(f)));
+        if (chosen is { } followed) return followed;
+
+        return !squad.Leader.IsNone && table.IsAlive(squad.Leader) ? squad.Leader : null;
+    }
+
+    /// <summary>
+    /// The squad mate a character is following now (its follow order while its task is a follow; no order: the squad's
+    /// <paramref name="leader"/>), or none.
+    /// </summary>
+    static CharacterId FollowsOf(World world, CharacterId id, CharacterId leader)
+    {
+        var table = world.Characters;
+        if (table.Cold(id.Slot) is not { } cold || table.Next[id.Slot].Task != (byte)Meitou.Simulation.Movement.CharacterTask.Follow)
+            return CharacterId.None;
+
+        return cold.FollowOrder.IsNone ? leader : cold.FollowOrder;
+    }
+
+    /// <summary>
+    /// The most frequent of some characters (the first seen on a tie); null when there are none.
+    /// </summary>
+    public static CharacterId? Most(IEnumerable<CharacterId> ids) =>
+        ids.GroupBy(id => id)
+            .Select((g, order) => (g.Key, Count: g.Count(), order))
+            .OrderByDescending(g => g.Count)
+            .ThenBy(g => g.order)
+            .Select(g => (CharacterId?)g.Key)
+            .FirstOrDefault();
 
     /// <summary>
     /// A character's body radius: its race's footprint times its size (<see cref="CharacterSize.Radius"/>).

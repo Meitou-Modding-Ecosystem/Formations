@@ -90,8 +90,9 @@ when it arrives (`MoveOrder.Facings`: the front, out of a circle); on a game wit
 A squad whose shape is not a line also keeps it while its members follow its leader (a Follow order on the leader, or the squad's own follow):
 the shapes system (`FollowShapes`) gives the engine each follower's station (`SquadFormationSlots`) in the engine's formation frame (X behind
 the leader, Y across), turned with the leader's heading as the game's own formation is. `FollowSlots` lays the shape compactly, bodies 4 apart
-(`FollowSlots.Gap`), with the leader at the front's middle (a circle's leader on the ring). The stations are sent again whenever the shape,
-the leader, the living members or their sizes change, and cleared when the shape goes back to a line, so a line squad follows as the game's
+(`FollowSlots.Gap`), with the followed member at the front's middle (a circle's on the ring). A follower aims at the member it follows plus its station, so the
+shape is laid around the squad mate most of the members follow (the leader unless they were told to follow someone else). The stations are sent again whenever the shape,
+the followed member, the living members or their sizes change, and cleared when the shape goes back to a line, so a line squad follows as the game's
 Formation setting has it. Not saved: they are sent again after a load.
 
 ## Engine hooks

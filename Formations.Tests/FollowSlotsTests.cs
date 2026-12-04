@@ -95,4 +95,14 @@ public sealed class FollowSlotsTests
         Assert.True(new FollowShapes(typeof(Shaped)).Available);
         Assert.False(new FollowShapes(null).Available);
     }
+
+    [Fact]
+    public void The_shape_is_laid_around_the_mate_most_of_the_squad_follows()
+    {
+        CharacterId lars = new(1, 0), miu = new(2, 0);
+
+        Assert.Equal(miu, FollowShapes.Most([miu, miu, lars, miu]));
+        Assert.Equal(lars, FollowShapes.Most([lars, miu]));
+        Assert.Null(FollowShapes.Most([]));
+    }
 }
