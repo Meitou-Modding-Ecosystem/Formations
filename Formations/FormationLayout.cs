@@ -3,31 +3,40 @@ using System.Numerics;
 namespace Formations;
 
 /// <summary>
+/// One character a formation places (<see cref="FormationLayout.Of"/>): where it stands now (X, Z) and how wide a place it takes along a rank and
+/// across ranks (world units; at least <see cref="FormationLayout.MinSpacing"/>, a big creature's wider).
+/// </summary>
+public readonly record struct FormationMember(Vector2 Position, float Width);
+
+/// <summary>
 /// Where each character of a dragged formation stands (docs/formations.md "Layout"): the drag is the front line, its length shared out between the
-/// characters. A line too short for all of them at <see cref="MinSpacing"/> takes as many as fit and puts the rest in ranks behind it, on the side
-/// the squad comes from; a line longer than <see cref="MaxSpacing"/> per gap is shortened about its middle. Pure maths on the ground plane (X, Z).
+/// characters by the width each takes (<see cref="FormationMember.Width"/>: a person's <see cref="MinSpacing"/>, a bull's or a crab's its body's).
+/// A line too short for all of them takes as many as fit and puts the rest in ranks behind it, on the side of the given rear; past
+/// <see cref="MaxSpacing"/> - <see cref="MinSpacing"/> of space between two neighbours the line is shortened about its middle. The characters
+/// nearest the front fill the front rank and each rank keeps their order along the front, so paths do not cross. Pure maths on the ground plane
+/// (X, Z).
 /// </summary>
 public sealed class FormationLayout
 {
     /// <summary>
-    /// The closest two characters stand, side by side or rank behind rank (world units).
+    /// The width of a person's place, and the least any character takes (world units): two people stand at least this far apart.
     /// </summary>
     public const float MinSpacing = 8;
     /// <summary>
-    /// The widest gap between two characters of a rank.
+    /// The widest centre-to-centre gap between two people of a rank (wider characters add their extra width).
     /// </summary>
     public const float MaxSpacing = 40;
     /// <summary>
-    /// The widest gap between two ranks: past it the ranks no longer read as one formation.
+    /// The widest centre-to-centre gap between two ranks of people: past it the ranks no longer read as one formation.
     /// </summary>
     public const float MaxRankGap = 2 * MinSpacing;
 
     /// <summary>
-    /// The places, front rank first, each rank from the drag's start to its end.
+    /// Each character's place, in the order of the members given.
     /// </summary>
     public IReadOnlyList<Vector2> Places { get; }
     /// <summary>
-    /// How many places each rank holds, front first.
+    /// How many characters each rank holds, front first.
     /// </summary>
     public IReadOnlyList<int> Ranks { get; }
     /// <summary>
@@ -39,7 +48,7 @@ public sealed class FormationLayout
     /// </summary>
     public Vector2 Back { get; }
     /// <summary>
-    /// The gap between two characters of a rank.
+    /// The centre-to-centre gap between two people side by side in a rank: <see cref="MinSpacing"/> plus the free space each gap gets.
     /// </summary>
     public float Spacing { get; }
 
@@ -50,58 +59,114 @@ public sealed class FormationLayout
         (Places, Ranks, Along, Back, Spacing) = (places, ranks, along, back, spacing);
 
     /// <summary>
-    /// The layout of <paramref name="count"/> characters on the line dragged from <paramref name="from"/> to <paramref name="to"/>, the ranks
-    /// behind it toward <paramref name="rear"/> (where the squad stands now).
+    /// The layout of <paramref name="members"/> on the line dragged from <paramref name="from"/> to <paramref name="to"/>, the ranks behind it toward
+    /// <paramref name="rear"/>.
     /// </summary>
-    public static FormationLayout Of(Vector2 from, Vector2 to, int count, Vector2 rear)
+    public static FormationLayout Of(Vector2 from, Vector2 to, Vector2 rear, IReadOnlyList<FormationMember> members)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
+        if (members.Count == 0) throw new ArgumentException("A formation needs a member.", nameof(members));
 
         var (along, length) = Direction(from, to);
         var back = BackOf(along, (from + to) / 2, rear);
-        int columns = Columns(length, count);
-        float spacing = columns > 1 ? Math.Clamp(length / (columns - 1), MinSpacing, MaxSpacing) : MinSpacing;
-        float rankGap = Math.Clamp(spacing, MinSpacing, MaxRankGap);
-        int[] ranks = RankSizes(count, columns);
+        var ranks = Fill(members, back, along, length);
+        float free = Free(members, ranks[0], length);
+        var places = Place(members, ranks, (from + to) / 2, along, back, free);
 
-        var places = new Vector2[count];
-        var centre = (from + to) / 2;
-        int next = 0;
-        for (int r = 0; r < ranks.Length; r++)
-        {
-            var start = centre - along * ((ranks[r] - 1) * spacing / 2) + back * (r * rankGap);
-            for (int i = 0; i < ranks[r]; i++) places[next++] = start + along * (i * spacing);
-        }
-
-        return new FormationLayout(places, ranks, along, back, spacing);
+        return new FormationLayout(places, [.. ranks.Select(r => r.Length)], along, back, MinSpacing + free);
     }
 
     /// <summary>
-    /// Which place each character takes so that no paths cross needlessly: the characters nearest the front fill the front rank, and within a
-    /// rank they keep their order along the front. <paramref name="positions"/> are where they stand now; the answer is a place index per character.
+    /// The layout of <paramref name="count"/> people standing together at <paramref name="rear"/> (the tests' and a plain line's).
     /// </summary>
-    public int[] Assign(IReadOnlyList<Vector2> positions)
-    {
-        if (positions.Count != Places.Count) throw new ArgumentException("One position per place.", nameof(positions));
+    public static FormationLayout Of(Vector2 from, Vector2 to, int count, Vector2 rear) =>
+        Of(from, to, rear, [.. Enumerable.Repeat(new FormationMember(rear, MinSpacing), count)]);
 
-        var byDepth = Enumerable.Range(0, positions.Count)
-            .OrderBy(i => Vector2.Dot(positions[i], Back))
-            .ThenBy(i => i)
-            .ToArray();
-        var result = new int[positions.Count];
-        int first = 0;
-        foreach (int size in Ranks)
+    /// <summary>
+    /// The ranks, front first, each the members' indices in order along the front: the members nearest the front first, as many to a rank as the
+    /// line holds (the span between its end characters' centres with no free space within <paramref name="length"/>), at least one.
+    /// </summary>
+    static int[][] Fill(IReadOnlyList<FormationMember> members, Vector2 back, Vector2 along, float length)
+    {
+        var byDepth = Enumerable.Range(0, members.Count)
+            .OrderBy(i => Vector2.Dot(members[i].Position, back))
+            .ThenBy(i => i);
+        var ranks = new List<List<int>>();
+        var rank = new List<int>();
+        foreach (int i in byDepth)
         {
-            var rank = byDepth.Skip(first).Take(size)
-                .OrderBy(i => Vector2.Dot(positions[i], Along))
-                .ThenBy(i => i)
-                .ToArray();
-            for (int k = 0; k < rank.Length; k++) result[rank[k]] = first + k;
-            first += size;
+            if (rank.Count > 0 && Least(members, AlongFront(members, [.. rank, i], along)) > length + 1e-3f)
+            {
+                ranks.Add(rank);
+                rank = [];
+            }
+            rank.Add(i);
+        }
+        ranks.Add(rank);
+
+        return [.. ranks.Select(r => AlongFront(members, r, along))];
+    }
+
+    /// <summary>
+    /// A rank's members in order along the front (where they stand now), so their paths do not cross.
+    /// </summary>
+    static int[] AlongFront(IReadOnlyList<FormationMember> members, IEnumerable<int> rank, Vector2 along) =>
+        [.. rank.OrderBy(i => Vector2.Dot(members[i].Position, along)).ThenBy(i => i)];
+
+    /// <summary>
+    /// The free space each gap of the front rank gets: the line's length beyond the centres' least span, shared between its gaps, at most
+    /// <see cref="MaxSpacing"/> - <see cref="MinSpacing"/>; 0 for a single character.
+    /// </summary>
+    static float Free(IReadOnlyList<FormationMember> members, int[] front, float length)
+    {
+        if (front.Length < 2) return 0;
+        return Math.Clamp((length - Least(members, front)) / (front.Length - 1), 0, MaxSpacing - MinSpacing);
+    }
+
+    /// <summary>
+    /// The span between a rank's end centres with no free space: half of each pair of neighbours' widths.
+    /// </summary>
+    static float Least(IReadOnlyList<FormationMember> members, int[] rank)
+    {
+        float span = 0;
+        for (int k = 1; k < rank.Length; k++) span += (Width(members[rank[k - 1]]) + Width(members[rank[k]])) / 2;
+        return span;
+    }
+
+    /// <summary>
+    /// Each member's place: its rank centred on <paramref name="centre"/> along the front, neighbours half their widths plus
+    /// <paramref name="free"/> apart; each rank behind the last by half their widest members plus the free space up to
+    /// <see cref="MaxRankGap"/> - <see cref="MinSpacing"/>.
+    /// </summary>
+    static Vector2[] Place(IReadOnlyList<FormationMember> members, int[][] ranks, Vector2 centre, Vector2 along, Vector2 back, float free)
+    {
+        var places = new Vector2[members.Count];
+        float depth = 0;
+        float rankFree = MathF.Min(free, MaxRankGap - MinSpacing);
+        for (int r = 0; r < ranks.Length; r++)
+        {
+            if (r > 0) depth += (Widest(members, ranks[r - 1]) + Widest(members, ranks[r])) / 2 + rankFree;
+
+            var rank = ranks[r];
+            float x = -(Least(members, rank) + free * (rank.Length - 1)) / 2;
+            for (int k = 0; k < rank.Length; k++)
+            {
+                if (k > 0) x += (Width(members[rank[k - 1]]) + Width(members[rank[k]])) / 2 + free;
+                places[rank[k]] = centre + along * x + back * depth;
+            }
         }
 
-        return result;
+        return places;
     }
+
+    /// <summary>
+    /// The widest member of a rank.
+    /// </summary>
+    static float Widest(IReadOnlyList<FormationMember> members, int[] rank) => rank.Max(i => Width(members[i]));
+
+    /// <summary>
+    /// A member's width, at least <see cref="MinSpacing"/>.
+    /// </summary>
+    static float Width(FormationMember member) => MathF.Max(MinSpacing, member.Width);
 
     /// <summary>
     /// The unit direction from <paramref name="from"/> to <paramref name="to"/> and their distance; +X for two points that are the same.
@@ -121,21 +186,5 @@ public sealed class FormationLayout
     {
         var normal = new Vector2(-along.Y, along.X);
         return Vector2.Dot(rear - centre, normal) < 0 ? -normal : normal;
-    }
-
-    /// <summary>
-    /// How many characters stand in the front rank: as many as fit on a line of <paramref name="length"/> at the least spacing, at least one.
-    /// </summary>
-    static int Columns(float length, int count) => Math.Clamp((int)MathF.Floor(length / MinSpacing) + 1, 1, count);
-
-    /// <summary>
-    /// The ranks' sizes: full ranks of <paramref name="columns"/>, the last one holding the rest.
-    /// </summary>
-    static int[] RankSizes(int count, int columns)
-    {
-        int ranks = (count + columns - 1) / columns;
-        var sizes = new int[ranks];
-        for (int r = 0; r < ranks; r++) sizes[r] = Math.Min(columns, count - r * columns);
-        return sizes;
     }
 }

@@ -56,24 +56,64 @@ public sealed class FormationLayoutTests
                 if (a != b) Assert.True(Vector2.Distance(a, b) >= FormationLayout.MinSpacing - 1e-3f);
     }
 
+    /// <summary>
+    /// People standing at <paramref name="positions"/>.
+    /// </summary>
+    static FormationMember[] People(params Vector2[] positions) => [.. positions.Select(p => new FormationMember(p, FormationLayout.MinSpacing))];
+
     [Fact]
     public void Characters_keep_their_order_along_the_front_so_their_paths_do_not_cross()
     {
-        var layout = FormationLayout.Of(new(0, 0), new(60, 0), 3, new(30, -50));
-        Vector2[] standing = [new(55, -40), new(5, -40), new(30, -40)];
+        var layout = FormationLayout.Of(new(0, 0), new(60, 0), new(30, -50), People(new(55, -40), new(5, -40), new(30, -40)));
 
-        Assert.Equal([2, 0, 1], layout.Assign(standing));
+        Assert.Equal([new(60, 0), new(0, 0), new(30, 0)], layout.Places);
     }
 
     [Fact]
     public void The_characters_nearest_the_front_fill_the_front_rank()
     {
-        var layout = FormationLayout.Of(new(0, 0), new(FormationLayout.MinSpacing, 0), 4, new(0, -100));
-        Vector2[] standing = [new(0, -90), new(0, -10), new(8, -95), new(8, -12)];
+        var members = People(new(0, -90), new(0, -10), new(8, -95), new(8, -12));
 
-        var slots = layout.Assign(standing);
+        var layout = FormationLayout.Of(new(0, 0), new(FormationLayout.MinSpacing, 0), new(0, -100), members);
 
-        Assert.True(slots[1] < 2 && slots[3] < 2);
-        Assert.True(slots[0] >= 2 && slots[2] >= 2);
+        Assert.Equal(0, layout.Places[1].Y, 3);
+        Assert.Equal(0, layout.Places[3].Y, 3);
+        Assert.True(layout.Places[0].Y < 0 && layout.Places[2].Y < 0);
+    }
+
+    [Fact]
+    public void A_big_creature_takes_its_width_of_the_line_and_its_neighbours_stand_clear_of_it()
+    {
+        FormationMember[] members = [new(new(0, -50), 8), new(new(30, -50), 40), new(new(60, -50), 8)];
+
+        var layout = FormationLayout.Of(new(0, 0), new(48, 0), new(30, -50), members);
+
+        Assert.Equal([3], layout.Ranks);
+        Assert.Equal(24, layout.Places[1].X - layout.Places[0].X, 3);
+        Assert.Equal(24, layout.Places[2].X - layout.Places[1].X, 3);
+        Assert.Equal(24, layout.Places[1].X, 3);
+    }
+
+    [Fact]
+    public void A_line_too_short_for_a_big_creature_and_its_neighbours_puts_the_rest_behind()
+    {
+        FormationMember[] members = [new(new(0, -10), 8), new(new(30, -10), 40), new(new(60, -50), 8)];
+
+        var layout = FormationLayout.Of(new(0, 0), new(20, 0), new(30, -50), members);
+
+        Assert.Equal([1, 1, 1], layout.Ranks);
+        Assert.Equal(0, layout.Places[0].Y, 3);
+        Assert.Equal(-(4 + 20), layout.Places[1].Y, 3);
+    }
+
+    [Fact]
+    public void A_rank_behind_a_big_creature_stands_clear_of_its_body()
+    {
+        FormationMember[] members = [new(new(0, -10), 40), new(new(0, -50), 8)];
+
+        var layout = FormationLayout.Of(new(0, 0), new(0.5f, 0), new(0, -100), members);
+
+        Assert.Equal([1, 1], layout.Ranks);
+        Assert.True(Vector2.Distance(layout.Places[0], layout.Places[1]) >= 20 + 4 - 1e-3f);
     }
 }

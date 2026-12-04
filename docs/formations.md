@@ -20,11 +20,20 @@ The Mods page shows how to use it: the description in the header of `Formations/
 
 `FormationLayout` (world units, on the ground plane):
 
-- The characters share the line's length: spacing = length / (characters - 1), at least 8 (`MinSpacing`) and at most 40 (`MaxSpacing`). A line
-  longer than that keeps 40 between neighbours, centred on the drag's middle.
-- A line too short for everyone at 8 takes as many as fit; the rest stand in ranks behind it (opposite the way it faces, below), one rank gap
-  behind the other (the spacing, between 8 and 16).
+- Each character's place is as wide as its body (Sizes, below): 8 for a person (`MinSpacing`), more for a big creature. Neighbours stand half
+  their widths apart plus an even share of the line left over, that share at most 32 (people at most 40 apart, `MaxSpacing`). A line longer
+  than that is shortened about the drag's middle. For people alone: spacing = length / (characters - 1), between 8 and 40.
+- A line too short for everyone takes as many as fit (the nearest the front first); the rest stand in ranks behind it (opposite the way it
+  faces, below). Each rank stands behind the last by half the widest body of each plus the front's share, that share at most 8 (people 8 to
+  16 apart).
 - The characters nearest the front fill the front rank, and each rank keeps its characters' order along the line, so paths do not cross.
+
+## Sizes
+
+A character's body radius is its race's `pathfind footprint radius` times the size its body is drawn at (an animal's age scale), the radius the
+game's own paths keep bodies apart by (`FormationSize`): 4 for the human races, 7 for a bull or a garru, 10 for a crab, 40 for a leviathan
+(**Verified** against the base game's RACE records). Its place is twice that wide, and its marker is drawn that many times a person's
+(radius / 4, between 0.5 and 16).
 
 ## Facing
 
@@ -36,7 +45,7 @@ counterclockwise (dragged up the screen it faces left), taken as the dragged lin
 ## Preview
 
 While the drag is held, each character's place is marked in the world (`FormationMarkers`) by the green standing figure Build mode shows at a
-building's usage nodes (`nodemarker.mesh`), turned the way the character will face. After the order the figures shrink away over a second. A figure stands at the dragged line's
+building's usage nodes (`nodemarker.mesh`), turned the way the character will face and drawn at its size (Sizes). After the order the figures shrink away over a second. A figure stands at the dragged line's
 height, lifted onto the terrain where the line runs under it; the order itself takes the ground's.
 
 ## Orders

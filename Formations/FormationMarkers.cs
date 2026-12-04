@@ -34,6 +34,10 @@ public sealed class FormationMarkers
     /// </summary>
     Vector3[] _places = [];
     /// <summary>
+    /// Each place's figure scale (1: a person's; <see cref="FormationSize.Scale"/>).
+    /// </summary>
+    float[] _scales = [];
+    /// <summary>
     /// The unit direction (X, Z) the formation faces.
     /// </summary>
     Vector2 _facing;
@@ -52,9 +56,11 @@ public sealed class FormationMarkers
     public bool Shown => _places.Length > 0;
 
     /// <summary>
-    /// Shows a marker at each of <paramref name="places"/> (on the ground) facing <paramref name="facing"/>, at full size (the drag is held).
+    /// Shows a marker at each of <paramref name="places"/> (on the ground) facing <paramref name="facing"/>, each at its scale in
+    /// <paramref name="scales"/> (null: a person's), at full strength (the drag is held).
     /// </summary>
-    public void Show(IReadOnlyList<Vector3> places, Vector2 facing) => (_places, _facing, _strength, _fading) = ([.. places], facing, 1, false);
+    public void Show(IReadOnlyList<Vector3> places, Vector2 facing, IReadOnlyList<float>? scales = null) =>
+        (_places, _scales, _facing, _strength, _fading) = ([.. places], [.. scales ?? places.Select(_ => 1f)], facing, 1, false);
 
     /// <summary>
     /// Starts the shrink (the formation was ordered).
@@ -83,16 +89,24 @@ public sealed class FormationMarkers
     public void Draw(ModMeshes meshes)
     {
         if (!Shown) return;
-        meshes.Draw(Key, Meshes(_places, _facing, _strength), Tint);
+        meshes.Draw(Key, Meshes(_places, _facing, _strength, _scales), Tint);
     }
 
     /// <summary>
-    /// The figure of every place in <paramref name="places"/>, facing <paramref name="facing"/>, at <paramref name="size"/> of full.
+    /// The figure of every place in <paramref name="places"/>, facing <paramref name="facing"/>, at <paramref name="size"/> of full times its scale
+    /// in <paramref name="scales"/> (null: 1 each), so a bull's or a crab's figure is its body's size.
     /// </summary>
-    public static IReadOnlyList<ModMesh> Meshes(IReadOnlyList<Vector3> places, Vector2 facing, float size)
+    public static IReadOnlyList<ModMesh> Meshes(IReadOnlyList<Vector3> places, Vector2 facing, float size, IReadOnlyList<float>? scales = null)
     {
-        var figure = Matrix4x4.CreateScale(size) * Turn(facing);
-        return [.. places.Select(p => new ModMesh(FigureMesh, figure * Matrix4x4.CreateTranslation(p)))];
+        var turn = Turn(facing);
+        var list = new ModMesh[places.Count];
+        for (int i = 0; i < places.Count; i++)
+        {
+            float scale = size * (scales is not null && i < scales.Count ? scales[i] : 1);
+            list[i] = new ModMesh(FigureMesh, Matrix4x4.CreateScale(scale) * turn * Matrix4x4.CreateTranslation(places[i]));
+        }
+
+        return list;
     }
 
     /// <summary>

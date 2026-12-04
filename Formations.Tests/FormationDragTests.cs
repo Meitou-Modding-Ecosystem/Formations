@@ -155,4 +155,18 @@ public sealed class FormationDragTests
 
         Assert.Equal(new Vector2(0, -1), preview.Facing);
     }
+
+    [Fact]
+    public void A_big_creature_gets_a_wider_place_and_its_size_rides_on_the_step()
+    {
+        var drag = new FormationDrag();
+        drag.Press(new(0, 0), false, Pair);
+
+        var preview = drag.Update(true, new(40, 0), Ground, Standing, Screen, id => id == Pair[1] ? 20 : FormationDrag.PersonRadius);
+
+        Assert.Equal(20, preview.RadiusOf(Pair[1]), 3);
+        Assert.Equal(FormationDrag.PersonRadius, preview.RadiusOf(Pair[0]), 3);
+        var gap = Vector3.Distance(preview.Places[0].Place, preview.Places[1].Place);
+        Assert.True(gap >= FormationDrag.PersonRadius + 20 - 1e-3f);
+    }
 }

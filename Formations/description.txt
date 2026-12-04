@@ -4,4 +4,4 @@ Select two or more characters, then hold the right mouse button on open ground a
 
 Drag left to right and they face away from the camera. Drag right to left and they face toward it, so you can turn a squad around where it stands.
 
-A longer drag spaces them further apart. A drag too short for everyone puts the rest in ranks behind the front. A plain right click is still the normal move, and holding Shift queues the formation after the orders they already have.
+Big creatures such as bulls, garru and crabs get a place and a marker the size of their body. A longer drag spaces them further apart. A drag too short for everyone puts the rest in ranks behind the front. A plain right click is still the normal move, and holding Shift queues the formation after the orders they already have.

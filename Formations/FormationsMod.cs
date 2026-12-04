@@ -74,8 +74,9 @@ public sealed class FormationsMod : IMod
         if (_drag.Active)
         {
             var shown = frame.Snapshot.Characters;
+            CharacterSnapshot? Find(CharacterId id) => shown.FirstOrDefault(c => c.Id == id);
             var step = _drag.Update(_hooks.Held!(frame, MouseButton.Right), frame.Pointer, p => _hooks.MovePoint!(frame, p),
-                id => shown.FirstOrDefault(c => c.Id == id)?.Position, frame.Project);
+                id => Find(id)?.Position, frame.Project, id => RadiusOf(Find(id)));
             Act(frame, step);
         }
 
@@ -90,18 +91,40 @@ public sealed class FormationsMod : IMod
         switch (step.Kind)
         {
             case FormationStepKind.Preview:
-                _markers.Show([.. step.Places.Select(p => OnGround(p.Place))], step.Facing);
+                Show(step);
                 break;
             case FormationStepKind.Move:
                 _markers.Clear();
                 _context.Interface.MoveSelection(step.Target, step.Queued);
                 break;
             case FormationStepKind.Formation:
-                _markers.Show([.. step.Places.Select(p => OnGround(p.Place))], step.Facing);
+                Show(step);
                 _markers.Fade();
                 foreach (var order in FormationOrders.Of(step, frame.Tick, _hooks.Points, _hooks.Facings)) _context.Enqueue(order);
                 break;
         }
+    }
+
+    /// <summary>
+    /// The markers of a step's places, each the size of its character.
+    /// </summary>
+    void Show(FormationStep step)
+    {
+        var places = step.Places.Select(p => OnGround(p.Place)).ToArray();
+        var scales = step.Places.Select(p => FormationSize.Scale(step.RadiusOf(p.Who))).ToArray();
+        _markers.Show(places, step.Facing, scales);
+    }
+
+    /// <summary>
+    /// A shown character's body radius (<see cref="FormationSize.Radius"/>): its race's footprint at its size; a person's when it is not shown.
+    /// </summary>
+    static float RadiusOf(CharacterSnapshot? shown)
+    {
+        if (shown?.Appearance?.Race is not { } race) return FormationDrag.PersonRadius;
+
+        float? footprint = race.Floats.TryGetValue(FormationSize.FootprintKey, out float f) ? f
+            : race.Ints.TryGetValue(FormationSize.FootprintKey, out int n) ? n : null;
+        return FormationSize.Radius(footprint, shown.Scale);
     }
 
     /// <summary>

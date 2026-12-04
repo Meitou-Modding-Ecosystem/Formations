@@ -28,12 +28,17 @@ public enum FormationStepKind
 
 /// <summary>
 /// One frame's answer of <see cref="FormationDrag.Update"/>: what to do, the press point (a move's target, a formation's centre), each character's
-/// place, whether Shift queued the order and the unit direction (X, Z) the formation's front faces, away from the ranks behind it (zero for a
-/// plain move).
+/// place, whether Shift queued the order, the unit direction (X, Z) the formation's front faces, away from the ranks behind it (zero for a
+/// plain move), and each character's body radius (world units, <see cref="FormationDrag.PersonRadius"/> for a person; the markers' size).
 /// </summary>
 public sealed record FormationStep(FormationStepKind Kind, Vector3 Target, IReadOnlyList<(CharacterId Who, Vector3 Place)> Places, bool Queued,
-    Vector2 Facing = default)
+    Vector2 Facing = default, IReadOnlyDictionary<CharacterId, float>? Radii = null)
 {
+    /// <summary>
+    /// The body radius of <paramref name="who"/> (<see cref="Radii"/>; a person's without one).
+    /// </summary>
+    public float RadiusOf(CharacterId who) => Radii is not null && Radii.TryGetValue(who, out float r) ? r : FormationDrag.PersonRadius;
+
     /// <summary>
     /// Nothing this frame.
     /// </summary>
@@ -56,6 +61,10 @@ public sealed class FormationDrag
     /// The fewest selected characters a drag lays out; with fewer the press stays the game's.
     /// </summary>
     public const int MinCharacters = 2;
+    /// <summary>
+    /// A person's body radius (the human races' <c>pathfind footprint radius</c>): their place is <see cref="FormationLayout.MinSpacing"/> wide.
+    /// </summary>
+    public const float PersonRadius = FormationLayout.MinSpacing / 2;
 
     /// <summary>
     /// Whether a press is being followed.
@@ -93,6 +102,10 @@ public sealed class FormationDrag
     /// A world point's screen pixel (null behind the camera), or null when not given: the facing then turns away from the squad.
     /// </summary>
     Func<Vector3, Vector2?>? _project;
+    /// <summary>
+    /// A character's body radius, or null when not given: everyone counts as a person.
+    /// </summary>
+    Func<CharacterId, float>? _radiusOf;
 
     /// <summary>
     /// Whether a press is being followed.
@@ -112,15 +125,16 @@ public sealed class FormationDrag
 
     /// <summary>
     /// A frame: <paramref name="held"/> whether the right button is still down, <paramref name="pointer"/> its pixel, <paramref name="ground"/>
-    /// the ground point under a pixel, <paramref name="positionOf"/> where a character stands now (null: not shown) and <paramref name="project"/>
-    /// a world point's screen pixel, which sets the facing from the drag's way across the screen (<see cref="Facing"/>).
+    /// the ground point under a pixel, <paramref name="positionOf"/> where a character stands now (null: not shown), <paramref name="project"/>
+    /// a world point's screen pixel, which sets the facing from the drag's way across the screen (<see cref="Facing"/>), and
+    /// <paramref name="radiusOf"/> a character's body radius (null: a person's), which sets the width of its place.
     /// </summary>
     public FormationStep Update(bool held, Vector2 pointer, Func<Vector2, Vector3?> ground, Func<CharacterId, Vector3?> positionOf,
-        Func<Vector3, Vector2?>? project = null)
+        Func<Vector3, Vector2?>? project = null, Func<CharacterId, float>? radiusOf = null)
     {
         if (!_pressed) return FormationStep.None;
 
-        (_pointer, _project) = (pointer, project);
+        (_pointer, _project, _radiusOf) = (pointer, project, radiusOf);
 
         _from ??= ground(_pressPixel);
         if (_from is not { } from)
@@ -149,18 +163,18 @@ public sealed class FormationDrag
     /// </summary>
     FormationStep Lay(FormationStepKind kind, Vector3 from, Vector3 to, Func<CharacterId, Vector3?> positionOf)
     {
-        var standing = _who.Select(id => positionOf(id) ?? from).ToArray();
-        var flat = standing.Select(Flat).ToArray();
+        var flat = _who.Select(id => Flat(positionOf(id) ?? from)).ToArray();
+        var radii = _who.ToDictionary(id => id, id => _radiusOf?.Invoke(id) is { } r && float.IsFinite(r) && r > 0 ? r : PersonRadius);
         var centre = (Flat(from) + Flat(to)) / 2;
         var squad = flat.Aggregate(Vector2.Zero, (sum, p) => sum + p) / flat.Length;
         var rear = Facing((from + to) / 2, Flat(to) - Flat(from)) is { } facing ? centre - facing : squad;
-        var layout = FormationLayout.Of(Flat(from), Flat(to), _who.Length, rear);
-        var slots = layout.Assign(flat);
+        FormationMember[] members = [.. _who.Select((id, i) => new FormationMember(flat[i], 2 * radii[id]))];
+        var layout = FormationLayout.Of(Flat(from), Flat(to), rear, members);
 
         var places = new (CharacterId, Vector3)[_who.Length];
-        for (int i = 0; i < _who.Length; i++) places[i] = (_who[i], Lift(layout.Places[slots[i]], from, to));
+        for (int i = 0; i < _who.Length; i++) places[i] = (_who[i], Lift(layout.Places[i], from, to));
 
-        return new FormationStep(kind, (from + to) / 2, places, _queued, -layout.Back);
+        return new FormationStep(kind, (from + to) / 2, places, _queued, -layout.Back, radii);
     }
 
     /// <summary>
