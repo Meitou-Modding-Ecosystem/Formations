@@ -79,7 +79,7 @@ public static class FollowSlots
             FormationShape.Box => (MathF.Ceiling(MathF.Sqrt(n)) - 1) * pitch,
             FormationShape.Circle => 2 * FormationShapes.RingFor([.. Enumerable.Repeat(2 * radii.Average(), n)], gap),   // chords close the ring
             FormationShape.Wedge => MathF.Sqrt(2) * MathF.Ceiling((n - 1) / 2f) * pitch,
-            FormationShape.Column => pitch,
+            FormationShape.Column => (Math.Min(n, n <= FormationShapes.TwoFiles ? 2 : 3) - 1) * pitch,
             _ => (n - 1) * pitch,
         };
     }

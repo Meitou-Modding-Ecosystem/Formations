@@ -46,8 +46,8 @@ state and draws no text, so a ticked box gets an X label laid over it) sets the 
   around the squad, so paths do not cross.
 - **Wedge**: the character nearest the front stands at the drag's middle, the point; the rest run back down two arms at 45° on either side,
   each on its own side's arm, nearest the point first, the longer arm ending level with the drag's end (gaps at most 32). All face the front.
-- **Column**: two files for up to 6 characters, three for more, centred on the drag's middle and running back, with half a person's width
-  (4) between bodies and between ranks whatever the drag's length. The drag sets only where and which way it faces.
+- **Column**: two files for up to 6 characters, three for more, centred on the drag's middle and running back. The drag's length spreads the
+  files across it, and the ranks behind as far apart, from half a person's width (4) between bodies up to a line's widest (32).
 
 With characters of several squads selected, each squad takes its own shape and the squads stand side by side along the drag, their fronts
 on the dragged line in one row (a circle stands behind the line, touching it), in the order they stand along it now so they do not cross

@@ -123,7 +123,7 @@ public sealed class FormationLayout
     /// </summary>
     static FormationLayout Lay(Vector2 from, Vector2 to, Vector2 along, Vector2 back, float length, int[] ranks, float[] radii, RankRule rule)
     {
-        float gap = rule.Gap ?? Gap(length, radii.AsSpan(0, ranks[0]));
+        float gap = rule.Gap ?? Math.Max(rule.MinGap, Gap(length, radii.AsSpan(0, ranks[0])));
         float rankGap = rule.SquareRanks ? gap : Math.Min(gap, MaxRankGap - MinSpacing);
         var centre = (from + to) / 2;
 
@@ -271,10 +271,10 @@ public sealed class FormationLayout
 /// <summary>
 /// How a ranked formation (<see cref="FormationLayout.Arrange(Vector2, Vector2, IReadOnlyList{Vector2}, IReadOnlyList{float}, Vector2, RankRule)"/>)
 /// sizes its ranks: <paramref name="MostColumns"/> caps the front rank (0: as many as fit on the drag), <paramref name="SquareColumns"/> caps it at
-/// the square root of the count (a box), <paramref name="Gap"/> fixes the gap between bodies (null: the drag's length shares it out) and
-/// <paramref name="SquareRanks"/> keeps the ranks as far apart as the bodies in a rank.
+/// the square root of the count (a box), <paramref name="Gap"/> fixes the gap between bodies (null: the drag's length shares it out, at least
+/// <paramref name="MinGap"/>) and <paramref name="SquareRanks"/> keeps the ranks as far apart as the bodies in a rank.
 /// </summary>
-public sealed record RankRule(int MostColumns = 0, bool SquareColumns = false, float? Gap = null, bool SquareRanks = false)
+public sealed record RankRule(int MostColumns = 0, bool SquareColumns = false, float? Gap = null, bool SquareRanks = false, float MinGap = 0)
 {
     /// <summary>
     /// A line: as many in front as fit on the drag, the rest in ranks close behind.
