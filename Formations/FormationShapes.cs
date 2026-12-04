@@ -83,6 +83,85 @@ public static class FormationShapes
     }
 
     /// <summary>
+    /// The least room between two squads side by side on one drag (world units): a person's width twice over.
+    /// </summary>
+    public const float SquadGap = 2 * FormationLayout.MinSpacing;
+
+    /// <summary>
+    /// Several squads on one drag, each in its own shape, side by side along it with their fronts on the dragged line (a circle stands behind
+    /// it, touching it). Each squad's share of the drag is its <see cref="NaturalWidth"/> and the drag's spare length shared out in proportion,
+    /// at least <see cref="SquadGap"/> between squads; a drag too short for them all lays them at their natural widths about its middle. The
+    /// squads keep their order along the drag (by where their members stand now), so they do not cross. The answer holds every character, the
+    /// squads' characters one after another in the order given.
+    /// </summary>
+    public static ShapedLayout ArrangeSquads(IReadOnlyList<(FormationShape Shape, Vector2[] Positions, float[] Radii)> squads, Vector2 from,
+        Vector2 to, Vector2 rear)
+    {
+        if (squads.Count == 0) throw new ArgumentException("At least one squad.", nameof(squads));
+        if (squads.Count == 1) return Arrange(squads[0].Shape, from, to, squads[0].Positions, squads[0].Radii, rear);
+
+        var (along, back, length) = Frame(from, to, rear);
+        var centre = (from + to) / 2;
+        float[] widths = [.. squads.Select(q => NaturalWidth(q.Shape, q.Radii))];
+        float natural = widths.Sum() + SquadGap * (squads.Count - 1);
+        float spare = MathF.Max(0, length - natural);
+        int[] order = [.. Enumerable.Range(0, squads.Count)
+            .OrderBy(k => squads[k].Positions.Average(p => Vector2.Dot(p, along)))
+            .ThenBy(k => k)];
+
+        var parts = new ShapedLayout[squads.Count];
+        float start = -(natural + spare) / 2;
+        foreach (int k in order)
+        {
+            float width = widths[k] + spare * widths[k] / widths.Sum();
+            var a = centre + along * start;
+            var b = centre + along * (start + width);
+            var part = Arrange(squads[k].Shape, a, b, squads[k].Positions, squads[k].Radii, (a + b) / 2 + back);
+            parts[k] = squads[k].Shape == FormationShape.Circle ? Shift(part, back * Reach(part, (a + b) / 2, -back)) : part;
+            start += width + SquadGap;
+        }
+
+        var front = -back;
+        return new ShapedLayout([.. parts.SelectMany(p => p.Places)], [.. parts.SelectMany(p => p.Radii)], [.. parts.SelectMany(p => p.Facings)],
+            front);
+    }
+
+    /// <summary>
+    /// How wide a squad of bodies <paramref name="radii"/> stands across the front in <paramref name="shape"/> at its closest: a line all in one
+    /// rank, a box its square front, a column its files, a wedge or circle as laid on a drag of no length.
+    /// </summary>
+    public static float NaturalWidth(FormationShape shape, IReadOnlyList<float> radii)
+    {
+        int n = radii.Count;
+        float person = 2 * radii.Average();
+        switch (shape)
+        {
+            case FormationShape.Line:
+                return 2 * radii.Sum();
+            case FormationShape.Box:
+                return (int)MathF.Ceiling(MathF.Sqrt(n)) * person;
+            case FormationShape.Column:
+                int files = Math.Min(n, n <= TwoFiles ? 2 : 3);
+                return files * person + (files - 1) * ColumnGap;
+            default:
+                var standing = Enumerable.Range(0, n).Select(i => new Vector2(i, -10)).ToArray();
+                var laid = Arrange(shape, Vector2.Zero, Vector2.Zero, standing, radii, new Vector2(0, -10));
+                return laid.Places.Select((p, i) => p.X + laid.Radii[i]).Max() - laid.Places.Select((p, i) => p.X - laid.Radii[i]).Min();
+        }
+    }
+
+    /// <summary>
+    /// How far a layout's bodies reach ahead of <paramref name="centre"/> toward <paramref name="front"/>: moved back by it, a ring touches the line.
+    /// </summary>
+    static float Reach(ShapedLayout layout, Vector2 centre, Vector2 front) =>
+        layout.Places.Select((p, i) => Vector2.Dot(p - centre, front) + layout.Radii[i]).Max();
+
+    /// <summary>
+    /// A layout moved by <paramref name="offset"/>.
+    /// </summary>
+    static ShapedLayout Shift(ShapedLayout layout, Vector2 offset) => layout with { Places = [.. layout.Places.Select(p => p + offset)] };
+
+    /// <summary>
     /// A ranked shape: everyone faces the front.
     /// </summary>
     static ShapedLayout Ranked(Vector2 from, Vector2 to, IReadOnlyList<Vector2> positions, IReadOnlyList<float> radii, Vector2 rear, RankRule rule)

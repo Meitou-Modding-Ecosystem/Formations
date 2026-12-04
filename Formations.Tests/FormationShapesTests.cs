@@ -218,4 +218,68 @@ public sealed class FormationShapesTests
         Assert.Equal(FormationShape.Box, shapes.Of(3));
         Assert.Equal(FormationShape.Line, shapes.Of(4));
     }
+
+    [Fact]
+    public void Two_squads_stand_side_by_side_on_the_drag_each_in_its_own_shape_fronts_in_one_row()
+    {
+        var lineSquad = (FormationShape.Line, Standing(3), People(3));
+        var boxSquad = (FormationShape.Box, Standing(4).Select(p => p + new Vector2(200, 0)).ToArray(), People(4));
+
+        var laid = FormationShapes.ArrangeSquads([lineSquad, boxSquad], new(0, 0), new(200, 0), Rear);
+
+        var line = laid.Places[..3];
+        var box = laid.Places[3..];
+        Assert.All(line, p => Assert.Equal(0, p.Y, 3));                          // the line's front on the drag
+        Assert.Equal(2, box.Count(p => MathF.Abs(p.Y) < 1e-3f));                 // the box's front rank on it too
+        Assert.True(line.Max(p => p.X) + FormationShapes.SquadGap <= box.Min(p => p.X) + 1e-3f, "the squads keep apart, the line on the left");
+        Assert.All(laid.Facings, f => Assert.Equal(new Vector2(0, 1), f));
+        NoOverlap(laid);
+    }
+
+    [Fact]
+    public void Squads_keep_their_order_along_the_drag()
+    {
+        var right = (FormationShape.Line, Standing(2).Select(p => p + new Vector2(300, 0)).ToArray(), People(2));
+        var left = (FormationShape.Line, Standing(2), People(2));
+
+        var laid = FormationShapes.ArrangeSquads([right, left], new(0, 0), new(100, 0), Rear);
+
+        Assert.True(laid.Places[0].X > laid.Places[3].X);
+    }
+
+    [Fact]
+    public void A_circle_beside_another_squad_stands_behind_the_line_touching_it()
+    {
+        var circle = (FormationShape.Circle, Standing(6), People(6));
+        var line = (FormationShape.Line, Standing(2).Select(p => p + new Vector2(300, 0)).ToArray(), People(2));
+
+        var laid = FormationShapes.ArrangeSquads([circle, line], new(0, 0), new(100, 0), Rear);
+
+        Assert.Equal(0, laid.Places[..6].Select((p, i) => p.Y + laid.Radii[i]).Max(), 2);
+        NoOverlap(laid);
+    }
+
+    [Fact]
+    public void A_drag_too_short_for_the_squads_lays_them_at_their_closest_about_its_middle()
+    {
+        var a = (FormationShape.Column, Standing(4), People(4));
+        var b = (FormationShape.Column, Standing(4).Select(p => p + new Vector2(100, 0)).ToArray(), People(4));
+
+        var laid = FormationShapes.ArrangeSquads([a, b], new(0, 0), new(4, 0), Rear);
+
+        Assert.Equal(2, (laid.Places.Min(p => p.X) + laid.Places.Max(p => p.X)) / 2, 2);
+        NoOverlap(laid);
+    }
+
+    [Fact]
+    public void A_press_with_two_squads_orders_every_character_of_both()
+    {
+        var drag = new FormationDrag();
+        CharacterId[] first = [new(1, 0), new(2, 0)], second = [new(3, 0), new(4, 0), new(5, 0)];
+        drag.PressSquads(new(0, 0), false, [(first, FormationShape.Line), (second, FormationShape.Wedge)]);
+
+        var step = drag.Update(false, new(120, 0), p => new Vector3(p.X, 0, p.Y), id => new Vector3(id.Slot * 20, 0, 100));
+
+        Assert.Equal([.. first, .. second], step.Places.Select(p => p.Who));
+    }
 }

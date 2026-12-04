@@ -31,8 +31,7 @@ The Mods page shows how to use it: the description in the header of `Formations/
 
 Each squad has a formation shape, chosen on the overview's Squads tab: a `Formation: <shape>` button in each squad box's top strip, between
 the name and the size count (`SquadShapeButton`, a screen control on `UiScreens.SquadCells`), moves the squad to the next shape on a click:
-Line, Box, Circle, Wedge, Column, then Line again. A drag lays out the shape of the squad most of the selected characters are in (the lower
-squad id on a tie); a new squad is a Line. `FormationShapes` lays them out:
+Line, Box, Circle, Wedge, Column, then Line again; a new squad is a Line. `FormationShapes` lays them out:
 
 - **Line**: the layout above.
 - **Box**: the drag is the front edge; at most the square root of the count stand in front (fewer when the drag is too short for them), and
@@ -44,6 +43,13 @@ squad id on a tie); a new squad is a Line. `FormationShapes` lays them out:
   each on its own side's arm, nearest the point first, the longer arm ending level with the drag's end (gaps at most 32). All face the front.
 - **Column**: two files for up to 6 characters, three for more, centred on the drag's middle and running back, with half a person's width
   (4) between bodies and between ranks whatever the drag's length. The drag sets only where and which way it faces.
+
+With characters of several squads selected, each squad takes its own shape and the squads stand side by side along the drag, their fronts
+on the dragged line in one row (a circle stands behind the line, touching it), in the order they stand along it now so they do not cross
+(`FormationShapes.ArrangeSquads`). Each squad's share of the drag is its closest width across the front (a line all in one rank, a box's
+square front, a column's files, a wedge or circle as laid on a drag of no length) plus the drag's spare length in proportion, with at least
+16 (`SquadGap`) between squads; a drag too short for them all lays them at their closest widths about its middle. Characters not shown in a
+squad stand together as a line.
 
 The choice is the world's (`SquadShapesSystem`, a mod system): the button queues `SetSquadShape`, applied at once while paused
 (`IPausedCommand`). The save keeps each squad's shape under its members' lasting ids, and a load gives it to the squad most of them are in
