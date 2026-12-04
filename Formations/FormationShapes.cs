@@ -225,7 +225,7 @@ public static class FormationShapes
     /// <summary>
     /// The ring radius whose chords, each pair with <paramref name="gap"/>, close the ring (by halving: the angle falls as the ring grows).
     /// </summary>
-    static float RingFor(float[] pairs, float gap)
+    internal static float RingFor(float[] pairs, float gap)
     {
         float low = (pairs.Max() + gap) / 2, high = MathF.Max(low, (pairs.Sum() + pairs.Length * gap) / 2);
         while (Total(pairs, gap, high) > 2 * MathF.PI) high *= 2;

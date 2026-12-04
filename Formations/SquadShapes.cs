@@ -103,6 +103,11 @@ public sealed record SetSquadShape(int Squad, FormationShape Shape) : SimCommand
 public sealed record SetSquadLeaderAhead(int Squad, bool Ahead) : SimCommand, IPausedCommand;
 
 /// <summary>
+/// Sets the gap between bodies a player squad keeps while it follows: the spacing of its last formation drag (<see cref="SquadSpacing"/>).
+/// </summary>
+public sealed record SetSquadSpacing(int Squad, float Gap) : SimCommand, IPausedCommand;
+
+/// <summary>
 /// The world's side of <see cref="SquadShapes"/>: applies <see cref="SetSquadShape"/>, publishes the shapes, and keeps them in the save
 /// (<see cref="IModSaveData"/>). A squad's id is new for every world, so the save names each squad by its members' lasting ids and a load gives the
 /// shape to the squad most of them are in now: it follows a squad across a rename, a reorder and members joining or leaving.
@@ -115,9 +120,13 @@ public sealed class SquadShapesSystem(SquadShapes store) : IPausedCommandHandler
     readonly FollowShapes _follow = new();
 
     /// <summary>
-    /// The save format's version (1: no leader-ahead byte).
+    /// The save format's version (1: no leader-ahead byte; 2: no spacing).
     /// </summary>
-    const byte Version = 2;
+    const byte Version = 3;
+    /// <summary>
+    /// The saved spacing of a squad no drag spaced.
+    /// </summary>
+    const float NoGap = -1;
 
     /// <summary>
     /// The shapes other than a line, by squad id.
@@ -127,6 +136,10 @@ public sealed class SquadShapesSystem(SquadShapes store) : IPausedCommandHandler
     /// The squads whose leader walks ahead of the shape.
     /// </summary>
     readonly HashSet<int> _ahead = [];
+    /// <summary>
+    /// The gap between bodies each squad's last formation drag gave it, by squad id.
+    /// </summary>
+    readonly Dictionary<int, float> _gaps = [];
     /// <summary>
     /// The saved squads not yet found in the world: their shape, leader-ahead choice and members' lasting ids.
     /// </summary>
@@ -153,8 +166,19 @@ public sealed class SquadShapesSystem(SquadShapes store) : IPausedCommandHandler
         foreach (var command in commands) changed |= Take(world, command);
 
         if (changed) Publish();
-        _follow.Apply(world, _shapes, _ahead);
+        _follow.Apply(world, Follows());
     }
+
+    /// <summary>
+    /// How each squad with a shape, a leader ahead or a drag's spacing follows.
+    /// </summary>
+    Dictionary<int, SquadFollow> Follows() =>
+        Squads().ToDictionary(id => id, id => new SquadFollow(_shapes.GetValueOrDefault(id), _ahead.Contains(id), _gaps.GetValueOrDefault(id, FollowSlots.Gap)));
+
+    /// <summary>
+    /// The squads with any choice kept, in id order.
+    /// </summary>
+    IEnumerable<int> Squads() => _shapes.Keys.Union(_ahead).Union(_gaps.Keys).Order();
 
     /// <summary>
     /// Applies a shape or leader-ahead command; whether it was one for a squad in the world.
@@ -175,6 +199,11 @@ public sealed class SquadShapesSystem(SquadShapes store) : IPausedCommandHandler
                 Name(world, squad);
                 return true;
 
+            case SetSquadSpacing set when world.Squads.Find(set.Squad) is { } squad && float.IsFinite(set.Gap):
+                _gaps[set.Squad] = Math.Clamp(set.Gap, 0, SquadSpacing.MaxGap);
+                Name(world, squad);
+                return false;                                                  // nothing the interface shows
+
             default:
                 return false;
         }
@@ -193,22 +222,23 @@ public sealed class SquadShapesSystem(SquadShapes store) : IPausedCommandHandler
         var saved = new List<Saved>(_loaded);
         if (_world is { } world)
         {
-            foreach (int id in _shapes.Keys.Union(_ahead).Order())
+            foreach (int id in Squads())
             {
                 if (world.Squads.Find(id) is not { } squad) continue;
 
                 ulong[] members = [.. squad.Members.Select(m => LastingOf(world, m)).Where(v => v != 0)];
-                if (members.Length > 0) saved.Add(new(_shapes.GetValueOrDefault(id), _ahead.Contains(id), members));
+                if (members.Length > 0) saved.Add(new(_shapes.GetValueOrDefault(id), _ahead.Contains(id), _gaps.GetValueOrDefault(id, NoGap), members));
             }
         }
 
         using var writer = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true);
         writer.Write(Version);
         writer.Write(saved.Count);
-        foreach (var (shape, ahead, members) in saved)
+        foreach (var (shape, ahead, gap, members) in saved)
         {
             writer.Write((byte)shape);
             writer.Write(ahead);
+            writer.Write(gap);
             writer.Write(members.Length);
             foreach (ulong m in members) writer.Write(m);
         }
@@ -226,14 +256,16 @@ public sealed class SquadShapesSystem(SquadShapes store) : IPausedCommandHandler
         {
             var shape = (FormationShape)reader.ReadByte();
             bool ahead = version >= 2 && reader.ReadBoolean();
+            float gap = version >= 3 ? reader.ReadSingle() : NoGap;
             var members = new ulong[reader.ReadInt32()];
             for (int k = 0; k < members.Length; k++) members[k] = reader.ReadUInt64();
-            if (Enum.IsDefined(shape)) loaded.Add(new(shape, ahead, members));
+            if (Enum.IsDefined(shape)) loaded.Add(new(shape, ahead, gap, members));
         }
 
         _loaded = loaded;
         _shapes.Clear();
         _ahead.Clear();
+        _gaps.Clear();
     }
 
     /// <summary>
@@ -245,7 +277,7 @@ public sealed class SquadShapesSystem(SquadShapes store) : IPausedCommandHandler
         var waiting = new List<Saved>();
         foreach (var saved in _loaded)
         {
-            var (shape, ahead, members) = saved;
+            var (shape, ahead, gap, members) = saved;
             var squad = members
                 .Select(m => world.LastingIds.Find(new LastingId(m)))
                 .Where(c => !c.IsNone && world.Characters.TryResolveNext(c, out _))
@@ -264,6 +296,7 @@ public sealed class SquadShapesSystem(SquadShapes store) : IPausedCommandHandler
 
             if (shape != FormationShape.Line) _shapes.TryAdd(id, shape);
             if (ahead) _ahead.Add(id);
+            if (gap >= 0 && float.IsFinite(gap)) _gaps.TryAdd(id, Math.Min(gap, SquadSpacing.MaxGap));
         }
 
         _loaded = waiting;
@@ -275,9 +308,9 @@ public sealed class SquadShapesSystem(SquadShapes store) : IPausedCommandHandler
     void Publish() => store.Publish(new Dictionary<int, FormationShape>(_shapes), new HashSet<int>(_ahead));
 
     /// <summary>
-    /// A saved squad: its shape, whether its leader walks ahead, and its members' lasting ids.
+    /// A saved squad: its shape, whether its leader walks ahead, its drag's spacing (<see cref="NoGap"/>: none) and its members' lasting ids.
     /// </summary>
-    readonly record struct Saved(FormationShape Shape, bool Ahead, ulong[] Members);
+    readonly record struct Saved(FormationShape Shape, bool Ahead, float Gap, ulong[] Members);
 
     /// <summary>
     /// A character's lasting id, 0 when it has none (or is gone).

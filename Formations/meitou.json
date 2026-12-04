@@ -1,6 +1,6 @@
 {
   "id": "formations",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "apiVersion": 2,
   "gameVersion": ">=0.26.3",
   "assemblies": [
