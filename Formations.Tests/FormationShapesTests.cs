@@ -282,4 +282,53 @@ public sealed class FormationShapesTests
 
         Assert.Equal([.. first, .. second], step.Places.Select(p => p.Who));
     }
+
+    [Fact]
+    public void The_squad_box_shows_a_button_that_opens_a_list_of_every_shape()
+    {
+        var sent = new List<SimCommand>();
+        var dropdown = new SquadShapeButton(new SquadShapes(), () => 5, sent.Add);
+
+        var closed = dropdown.Node(3, now: 0);
+        Assert.Equal("FORMATION: LINE", Assert.Single(closed.Children).Text);
+
+        dropdown.Toggle("3");
+        var open = dropdown.Node(3, now: 10);
+        var rows = open.Children[1].Children;
+        Assert.Equal(["LINE", "BOX", "CIRCLE", "WEDGE", "COLUMN"], rows.Select(r => r.Text));
+        Assert.Equal(SquadShapeButton.ChosenText, rows[0].TextColour);
+        Assert.Single(dropdown.Node(4, now: 20).Children);                    // another squad's box stays closed
+        Assert.Empty(sent);
+    }
+
+    [Fact]
+    public void Choosing_a_shape_sets_it_for_the_squad_and_closes_the_list()
+    {
+        var shapes = new SquadShapes();
+        var sent = new List<SimCommand>();
+        var dropdown = new SquadShapeButton(shapes, () => 5, sent.Add);
+        dropdown.Toggle("3");
+
+        var wedge = dropdown.Node(3, now: 0).Children[1].Children.Single(r => r.Text == "WEDGE");
+        dropdown.Choose(wedge.Argument);
+
+        Assert.Equal(new SetSquadShape(3, FormationShape.Wedge) { Tick = 5 }, Assert.Single(sent));
+        Assert.Equal(FormationShape.Wedge, shapes.Of(3));
+        Assert.False(dropdown.IsOpen(3));
+        Assert.Equal("FORMATION: WEDGE", Assert.Single(dropdown.Node(3, now: 10).Children).Text);
+    }
+
+    [Fact]
+    public void A_second_click_or_leaving_the_squads_tab_closes_the_list()
+    {
+        var dropdown = new SquadShapeButton(new SquadShapes(), () => 0, _ => { });
+
+        dropdown.Toggle("3");
+        dropdown.Toggle("3");
+        Assert.False(dropdown.IsOpen(3));
+
+        dropdown.Toggle("3");
+        dropdown.Node(3, now: 0);
+        Assert.Single(dropdown.Node(3, now: 5000).Children);                  // the tab was not drawn for five seconds
+    }
 }

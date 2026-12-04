@@ -29,10 +29,12 @@ The Mods page shows how to use it: the description in the header of `Formations/
 
 ## Shapes
 
-Each squad has a formation shape, chosen on the overview's Squads tab: a `FORMATION: <SHAPE>` button in each squad box's top strip, drawn as the box's DELETE button is (its skin
-`Kenshi_Button1Skin`, painted font and text colours: a mod node names a skin, not the `Kenshi_Button1` template, and always sets its text colour), between
-the name and the size count (`SquadShapeButton`, a screen control on `UiScreens.SquadCells`), moves the squad to the next shape on a click:
-Line, Box, Circle, Wedge, Column, then Line again; a new squad is a Line. `FormationShapes` lays them out:
+Each squad has a formation shape, chosen on the overview's Squads tab from a drop-down (`SquadShapeButton`, a screen control on
+`UiScreens.SquadCells`). Its `FORMATION: <SHAPE>` button sits in each squad box's top strip between the name and the size count, drawn as
+the box's DELETE button is (its skin `Kenshi_Button1Skin`, painted font and text colours: a mod node names a skin, not the `Kenshi_Button1`
+template, and always sets its text colour). A click opens the list of shapes under it, over the portraits (Line, Box, Circle, Wedge, Column;
+the squad's own in the skin's checked colour); a click on one sets it and closes the list, as does a second click on the button or leaving
+the Squads tab. A new squad is a Line. `FormationShapes` lays them out:
 
 - **Line**: the layout above.
 - **Box**: the drag is the front edge; at most the square root of the count stand in front (fewer when the drag is too short for them), and

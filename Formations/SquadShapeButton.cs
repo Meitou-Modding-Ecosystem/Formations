@@ -5,9 +5,9 @@ using Meitou.Simulation;
 namespace Formations;
 
 /// <summary>
-/// The button on each squad's box in the overview's Squads tab (docs/formations.md "Shapes"): it shows the squad's formation shape and a click
-/// moves it to the next (<see cref="FormationShapes.Next"/>). It sits in the box's top strip, between the name box and the size count, drawn in
-/// the game's button skin.
+/// The formation drop-down on each squad's box in the overview's Squads tab (docs/formations.md "Shapes"): a button in the box's top strip,
+/// between the name box and the size count, drawn as the box's DELETE button, shows the squad's shape; a click opens the list of shapes under it
+/// (over the portraits), and a click on one sets it and closes the list, as does a second click on the button. One list is open at a time.
 /// </summary>
 public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action<SimCommand> enqueue) : IUiExtension
 {
@@ -42,28 +42,116 @@ public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action
         Disabled = new(0, 0, 0, 1),
     };
 
+    /// <summary>
+    /// Where the open list sits in a squad box: under the button, as wide, over the portraits (a row a fifth of its height).
+    /// </summary>
+    public static readonly UiPlacement ListPlacement =
+        new(UiLength.Percent(29), UiLength.Percent(72), UiLength.Percent(39.5f), UiLength.Percent(25));
+    /// <summary>
+    /// The list's backing: the box's own text-box skin, behind the rows.
+    /// </summary>
+    public const string ListSkin = "Kenshi_GenericTextBoxSkin";
+    /// <summary>
+    /// The text colour of the row of the shape the squad has: the button skin's checked colour.
+    /// </summary>
+    public static readonly System.Numerics.Vector4 ChosenText = new(0.690196f, 0.678431f, 0.596078f, 1);
+    /// <summary>
+    /// How long (milliseconds) the list stays open while no squad box is drawn: past it the Squads tab was left and the list closes.
+    /// </summary>
+    const long ForgetMilliseconds = 500;
+
+    /// <summary>
+    /// The registered names (set in <see cref="Register"/>; plain ones before, as in the tests).
+    /// </summary>
+    string _style = "squad-shape", _listStyle = "squad-shape-list", _toggle = "toggle-shape", _choose = "choose-shape";
+    /// <summary>
+    /// The squad whose list is open, null for none.
+    /// </summary>
+    int? _open;
+    /// <summary>
+    /// When a squad box was last drawn (<see cref="Environment.TickCount64"/>).
+    /// </summary>
+    long _drawn;
+
     public string Id => FormationsMod.Id;
 
     public void Register(UiRegistration registration)
     {
-        string style = registration.RegisterStyle("squad-shape", Look);
-        string action = registration.RegisterAction("cycle-shape", context => Cycle(context.Argument));
+        _style = registration.RegisterStyle("squad-shape", Look);
+        _listStyle = registration.RegisterStyle("squad-shape-list", new UiStyle { Skin = ListSkin });
+        _toggle = registration.RegisterAction("toggle-shape", context => Toggle(context.Argument));
+        _choose = registration.RegisterAction("choose-shape", context => Choose(context.Argument));
         registration.AddScreenControls(Overview, UiScreens.SquadCells, UiAnchorPlacement.Inside,
-            context => context.Squad is { } squad ? Button(squad, style, action) : null);
+            context => context.Squad is { } squad ? Node(squad, Environment.TickCount64) : null);
     }
 
     /// <summary>
-    /// The button of <paramref name="squad"/>'s box.
+    /// The controls of <paramref name="squad"/>'s box at <paramref name="now"/> (milliseconds): the button, and the list when it is open.
     /// </summary>
-    UiNode Button(int squad, string style, string action) => new("squad-shape", UiNodeKind.Button)
+    public UiNode Node(int squad, long now)
     {
-        Placement = Placement,
-        Style = style,
-        Text = Caption(shapes.Of(squad)),
-        Action = action,
-        Argument = squad.ToString(CultureInfo.InvariantCulture),
-        Tooltip = "Formation for a right-drag of this squad. Click for the next shape.",
-    };
+        if (_open is not null && now - _drawn > ForgetMilliseconds) _open = null;
+        _drawn = now;
+
+        var shape = shapes.Of(squad);
+        var root = new UiNode("squad-shape-box") { Pickable = false };
+        root.Children.Add(new UiNode("squad-shape", UiNodeKind.Button)
+        {
+            Placement = Placement,
+            Style = _style,
+            Text = Caption(shape),
+            Action = _toggle,
+            Argument = Text(squad),
+            Tooltip = "Formation for a right-drag of this squad. Click to choose.",
+        });
+        if (_open != squad) return root;
+
+        var list = new UiNode("squad-shape-list") { Placement = ListPlacement, Style = _listStyle, Flow = UiFlow.Column, Padding = 2 };
+        foreach (var option in FormationShapes.All)
+        {
+            list.Children.Add(new UiNode($"squad-shape-{option}", UiNodeKind.Button)
+            {
+                Placement = new(UiLength.Fill, UiLength.Percent(100f / FormationShapes.All.Count)),
+                Style = _style,
+                Text = FormationShapes.Name(option).ToUpperInvariant(),
+                TextColour = option == shape ? ChosenText : null,
+                Action = _choose,
+                Argument = $"{Text(squad)}:{option}",
+            });
+        }
+        root.Children.Add(list);
+        return root;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="squad"/>'s list is open.
+    /// </summary>
+    public bool IsOpen(int squad) => _open == squad;
+
+    /// <summary>
+    /// A click on the button of the squad named by <paramref name="argument"/>: opens its list, or closes it when open.
+    /// </summary>
+    public void Toggle(string argument)
+    {
+        if (!int.TryParse(argument, NumberStyles.Integer, CultureInfo.InvariantCulture, out int squad)) return;
+
+        _open = _open == squad ? null : squad;
+    }
+
+    /// <summary>
+    /// A click on a row of the list (<paramref name="argument"/> "squad:Shape"): asks the world for that shape and closes the list.
+    /// </summary>
+    public void Choose(string argument)
+    {
+        _open = null;
+        var parts = argument.Split(':');
+        if (parts.Length != 2 || !int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int squad)
+            || !Enum.TryParse<FormationShape>(parts[1], out var shape) || !Enum.IsDefined(shape)) return;
+
+        if (shapes.Of(squad) == shape) return;
+        shapes.Ask(squad, shape);
+        enqueue(new SetSquadShape(squad, shape) { Tick = tick() });
+    }
 
     /// <summary>
     /// The button's text for <paramref name="shape"/>, in capitals as the box's DELETE.
@@ -71,14 +159,7 @@ public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action
     public static string Caption(FormationShape shape) => $"FORMATION: {FormationShapes.Name(shape).ToUpperInvariant()}";
 
     /// <summary>
-    /// A click on the button of the squad named by <paramref name="argument"/>: asks the world for the next shape.
+    /// A squad id as an action's argument.
     /// </summary>
-    void Cycle(string argument)
-    {
-        if (!int.TryParse(argument, NumberStyles.Integer, CultureInfo.InvariantCulture, out int squad)) return;
-
-        var next = FormationShapes.Next(shapes.Of(squad));
-        shapes.Ask(squad, next);
-        enqueue(new SetSquadShape(squad, next) { Tick = tick() });
-    }
+    static string Text(int squad) => squad.ToString(CultureInfo.InvariantCulture);
 }
