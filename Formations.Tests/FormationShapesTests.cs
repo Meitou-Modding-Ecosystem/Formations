@@ -33,6 +33,7 @@ public sealed class FormationShapesTests
     /// The leader-ahead tick box of a squad box's controls.
     /// </summary>
     static Meitou.Game.Ui.UiNode Tick(Meitou.Game.Ui.UiNode box) => box.Children.Single(c => c.Id == "squad-lead-tick");
+    static Meitou.Game.Ui.UiNode? Ticked(Meitou.Game.Ui.UiNode box) => box.Children.SingleOrDefault(c => c.Id == SquadShapeButton.TickedNode);
 
     /// <summary>
     /// Asserts no two bodies of <paramref name="layout"/> overlap.
@@ -364,16 +365,51 @@ public sealed class FormationShapesTests
         var shapes = new SquadShapes();
         var sent = new List<SimCommand>();
         var dropdown = new SquadShapeButton(shapes, () => 7, sent.Add);
-        Assert.Equal("", Tick(dropdown.Node(3, now: 0)).Text);
+        Assert.Null(Ticked(dropdown.Node(3, now: 0)));
 
         dropdown.ToggleLead(Tick(dropdown.Node(3, now: 0)).Argument);
-        Assert.Equal(SquadShapeButton.Ticked, Tick(dropdown.Node(3, now: 10)).Text);
+        var mark = Ticked(dropdown.Node(3, now: 10));
+        Assert.NotNull(mark);                                            // the X over the box: the skin draws no text of its own
+        Assert.Equal(SquadShapeButton.Ticked, mark.Text);
+        Assert.False(mark.Pickable);                                     // a click on it reaches the tick box
+        Assert.Equal(SquadShapeButton.TickPlacement, mark.Placement);
         Assert.True(shapes.LeaderAhead(3));
         Assert.False(shapes.LeaderAhead(4));
+        Assert.Null(Ticked(dropdown.Node(4, now: 10)));
 
         dropdown.ToggleLead("3");
         Assert.Equal([new SetSquadLeaderAhead(3, true) { Tick = 7 }, new SetSquadLeaderAhead(3, false) { Tick = 7 }], sent);
         Assert.False(shapes.LeaderAhead(3));
+        Assert.Null(Ticked(dropdown.Node(3, now: 20)));
+    }
+
+    [Fact]
+    public void With_the_game_atlas_a_ticked_box_shows_the_game_tick()
+    {
+        var shapes = new SquadShapes();
+        var dropdown = new SquadShapeButton(shapes, () => 7, _ => { }, atlas: "C:/Kenshi/data/gui/gfx/Kenshi_UI.png");
+        dropdown.ToggleLead("3");
+        var mark = Ticked(dropdown.Node(3, now: 0))!;
+        Assert.Equal(Meitou.Game.Ui.UiNodeKind.Image, mark.Kind);
+        Assert.Equal("C:/Kenshi/data/gui/gfx/Kenshi_UI.png", mark.Image);
+        Assert.Equal(SquadShapeButton.TickedCrop, mark.ImageCrop);
+        Assert.False(mark.Pickable);
+    }
+
+    [Fact]
+    public void The_atlas_is_found_two_folders_above_the_mod()
+    {
+        string kenshi = Path.Combine(Path.GetTempPath(), "formations-atlas-" + Guid.NewGuid().ToString("N"));
+        string atlas = Path.Combine(kenshi, "data", "gui", "gfx", "Kenshi_UI.png");
+        Directory.CreateDirectory(Path.GetDirectoryName(atlas)!);
+        File.WriteAllBytes(atlas, [1]);
+        try
+        {
+            string? kenshiPath = Environment.GetEnvironmentVariable("KENSHI_PATH");
+            if (string.IsNullOrEmpty(kenshiPath) || !File.Exists(Path.Combine(kenshiPath, "data", "gui", "gfx", "Kenshi_UI.png")))
+                Assert.Equal(Path.GetFullPath(atlas), SquadShapeButton.FindAtlas(Path.Combine(kenshi, "mods", "Formations")));
+        }
+        finally { Directory.Delete(kenshi, recursive: true); }
     }
 
     [Fact]

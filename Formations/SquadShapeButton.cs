@@ -10,7 +10,7 @@ namespace Formations;
 /// (over the portraits), and a click on one sets it and closes the list, as does a second click on the button. One list is open at a time. A tick
 /// box beside it sets whether the squad's leader walks alone ahead of the formation when the squad follows.
 /// </summary>
-public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action<SimCommand> enqueue) : IUiExtension
+public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action<SimCommand> enqueue, string? atlas = null) : IUiExtension
 {
     /// <summary>
     /// The overview's screen id.
@@ -34,13 +34,22 @@ public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action
     public static readonly UiPlacement TickPlacement =
         new(UiLength.Percent(3.5f), UiLength.Percent(15), UiLength.Percent(65), UiLength.Percent(7.2f));
     /// <summary>
-    /// The game's tick box skin. A mod node can't set the skin's checked state, so a ticked box shows an X.
+    /// The game's tick box skin, drawn empty. A mod node can't set the skin's checked state and the skin has no text part (a button's text on it
+    /// is never drawn), so a ticked box gets the game's tick drawn over it (<see cref="TickedCrop"/>), or an X when the atlas wasn't found.
     /// </summary>
     public const string TickSkin = "Kenshi_TickBoxSkin";
     /// <summary>
-    /// The text of a ticked box.
+    /// The text drawn over a ticked box when the game's atlas wasn't found.
     /// </summary>
     public const string Ticked = "X";
+    /// <summary>
+    /// The name of the node drawn over a ticked box.
+    /// </summary>
+    public const string TickedNode = "squad-lead-ticked";
+    /// <summary>
+    /// The game's ticked box in its interface atlas (<c>data/gui/gfx/Kenshi_UI.png</c>, the <c>Kenshi_TickBoxSkin</c> checked state).
+    /// </summary>
+    public static readonly UiImageCrop TickedCrop = UiImageCrop.Pixels(639, 456, 35, 33);
 
     /// <summary>
     /// The DELETE button's look: the <c>Kenshi_Button1</c> template's skin, painted font and centred text, and the skin's text colours (normal,
@@ -126,11 +135,16 @@ public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action
         {
             Placement = TickPlacement,
             Style = _tickStyle,
-            Text = shapes.LeaderAhead(squad) ? Ticked : "",
             Action = _tick,
             Argument = Text(squad),
             Tooltip = "Leader in front: when the squad follows its leader, the leader walks alone ahead and the formation follows behind.",
         });
+        if (shapes.LeaderAhead(squad))
+        {
+            root.Children.Add(atlas is null
+                ? new UiNode(TickedNode, UiNodeKind.Label) { Placement = TickPlacement, Style = _style, Text = Ticked, Pickable = false }
+                : new UiNode(TickedNode, UiNodeKind.Image) { Placement = TickPlacement, Image = atlas, ImageCrop = TickedCrop, Pickable = false });
+        }
         if (_open != squad) return root;
 
         var list = new UiNode("squad-shape-list") { Placement = ListPlacement, Style = _listStyle, Flow = UiFlow.Column, Padding = 2 };
@@ -190,6 +204,24 @@ public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action
         bool ahead = !shapes.LeaderAhead(squad);
         shapes.AskLeaderAhead(squad, ahead);
         enqueue(new SetSquadLeaderAhead(squad, ahead) { Tick = tick() });
+    }
+
+    /// <summary>
+    /// The full path of the game's interface atlas (<c>data/gui/gfx/Kenshi_UI.png</c>) for a mod in <paramref name="modFolder"/>, null when not
+    /// found: under <c>KENSHI_PATH</c>, the game two folders above the mod (<c>&lt;Kenshi&gt;/mods/&lt;mod&gt;</c>), the Steam game beside a
+    /// workshop mod (<c>steamapps/workshop/content/233860/&lt;id&gt;</c>), or the default Steam folder.
+    /// </summary>
+    public static string? FindAtlas(string modFolder)
+    {
+        string atlas = Path.Combine("data", "gui", "gfx", "Kenshi_UI.png");
+        string?[] roots =
+        [
+            Environment.GetEnvironmentVariable("KENSHI_PATH"),
+            Path.Combine(modFolder, "..", ".."),
+            Path.Combine(modFolder, "..", "..", "..", "..", "common", "Kenshi"),
+            @"C:\Program Files (x86)\Steam\steamapps\common\Kenshi",
+        ];
+        return roots.Where(r => !string.IsNullOrEmpty(r)).Select(r => Path.GetFullPath(Path.Combine(r!, atlas))).FirstOrDefault(File.Exists);
     }
 
     /// <summary>
