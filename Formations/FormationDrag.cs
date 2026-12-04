@@ -29,11 +29,17 @@ public enum FormationStepKind
 /// <summary>
 /// One frame's answer of <see cref="FormationDrag.Update"/>: what to do, the press point (a move's target, a formation's centre), each character's
 /// place, whether Shift queued the order, the unit direction (X, Z) the formation's front faces, away from the ranks behind it (zero for a
-/// plain move), and the body radius standing at each place (<see cref="Places"/>' order; empty for a plain move).
+/// plain move), the body radius standing at each place (<see cref="Places"/>' order; empty for a plain move) and the way each place faces (a
+/// circle's face out; null: all <see cref="Facing"/>).
 /// </summary>
 public sealed record FormationStep(FormationStepKind Kind, Vector3 Target, IReadOnlyList<(CharacterId Who, Vector3 Place)> Places, bool Queued,
-    Vector2 Facing = default, IReadOnlyList<float>? Radii = null)
+    Vector2 Facing = default, IReadOnlyList<float>? Radii = null, IReadOnlyList<Vector2>? Facings = null)
 {
+    /// <summary>
+    /// The way place <paramref name="i"/> faces: its own, else the formation's.
+    /// </summary>
+    public Vector2 FacingAt(int i) => Facings is { } facings && i < facings.Count ? facings[i] : Facing;
+
     /// <summary>
     /// The body radius at place <paramref name="i"/>: a person's when the step has none.
     /// </summary>
@@ -48,7 +54,7 @@ public sealed record FormationStep(FormationStepKind Kind, Vector3 Target, IRead
 /// <summary>
 /// A right press on the ground with a group selected, followed to its release (docs/formations.md "Dragging"): released within
 /// <see cref="DragPixels"/> of the press it is the game's plain move; dragged further, the line from the press to the pointer is the formation's
-/// front (<see cref="FormationLayout"/>), previewed while held and ordered on the release. It faces by the drag's way across the screen
+/// front (laid out in the squad's <see cref="FormationShape"/>: <see cref="FormationShapes"/>), previewed while held and ordered on the release. It faces by the drag's way across the screen
 /// (<see cref="Facing"/>), the ranks behind it. Host thread; the inputs are given, so it is pure.
 /// </summary>
 public sealed class FormationDrag
@@ -102,6 +108,10 @@ public sealed class FormationDrag
     /// A character's body radius (<see cref="CharacterSize"/>), or null when not given: everyone takes a person's room.
     /// </summary>
     Func<CharacterId, float>? _radiusOf;
+    /// <summary>
+    /// The shape the press lays out.
+    /// </summary>
+    FormationShape _shape;
 
     /// <summary>
     /// Whether a press is being followed.
@@ -109,13 +119,14 @@ public sealed class FormationDrag
     public bool Active => _pressed;
 
     /// <summary>
-    /// A right press on the ground at <paramref name="pixel"/>: true when the drag takes it (at least <see cref="MinCharacters"/> selected).
+    /// A right press on the ground at <paramref name="pixel"/>: true when the drag takes it (at least <see cref="MinCharacters"/> selected); a
+    /// drag lays out <paramref name="shape"/>.
     /// </summary>
-    public bool Press(Vector2 pixel, bool queued, IReadOnlyList<CharacterId> selected)
+    public bool Press(Vector2 pixel, bool queued, IReadOnlyList<CharacterId> selected, FormationShape shape = FormationShape.Line)
     {
         if (selected.Count < MinCharacters) return false;
 
-        (_pressed, _pressPixel, _from, _to, _queued, _dragging, _who) = (true, pixel, null, null, queued, false, [.. selected]);
+        (_pressed, _pressPixel, _from, _to, _queued, _dragging, _who, _shape) = (true, pixel, null, null, queued, false, [.. selected], shape);
         return true;
     }
 
@@ -155,7 +166,8 @@ public sealed class FormationDrag
     public void Cancel() => _pressed = false;
 
     /// <summary>
-    /// The places of the line from <paramref name="from"/> to <paramref name="to"/>: each character's ground place, its height between the ends'.
+    /// The places of the drag from <paramref name="from"/> to <paramref name="to"/> in the press's shape: each character's ground place, its height
+    /// between the ends' (nearest point of the line).
     /// </summary>
     FormationStep Lay(FormationStepKind kind, Vector3 from, Vector3 to, Func<CharacterId, Vector3?> positionOf)
     {
@@ -165,12 +177,12 @@ public sealed class FormationDrag
         var squad = flat.Aggregate(Vector2.Zero, (sum, p) => sum + p) / flat.Length;
         var rear = Facing((from + to) / 2, Flat(to) - Flat(from)) is { } facing ? centre - facing : squad;
         var radii = _who.Select(id => _radiusOf?.Invoke(id) ?? FormationLayout.HumanRadius).ToArray();
-        var layout = FormationLayout.Arrange(Flat(from), Flat(to), flat, radii, rear);
+        var layout = FormationShapes.Arrange(_shape, Flat(from), Flat(to), flat, radii, rear);
 
         var places = new (CharacterId, Vector3)[_who.Length];
         for (int i = 0; i < _who.Length; i++) places[i] = (_who[i], Lift(layout.Places[i], from, to));
 
-        return new FormationStep(kind, (from + to) / 2, places, _queued, -layout.Back, layout.Radii);
+        return new FormationStep(kind, (from + to) / 2, places, _queued, layout.Front, layout.Radii, layout.Facings);
     }
 
     /// <summary>

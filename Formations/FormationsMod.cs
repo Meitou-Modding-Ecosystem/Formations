@@ -30,6 +30,10 @@ public sealed class FormationsMod : IMod
     /// </summary>
     readonly FormationMarkers _markers = new();
     /// <summary>
+    /// Each squad's shape, as the interface reads it.
+    /// </summary>
+    readonly SquadShapes _shapes = new();
+    /// <summary>
     /// The mod's context, for its command queue and the plain move.
     /// </summary>
     ModContext _context = null!;
@@ -50,14 +54,18 @@ public sealed class FormationsMod : IMod
 
         if (_hooks.Points is null) context.Log("no MoveOrder.Points: each character gets an order of its own");
         if (_hooks.Facings is null) context.Log("no MoveOrder.Facings: the characters keep the way they walked");
+        context.AddSystem("squad-shapes", _ => new SquadShapesSystem(_shapes), Meitou.Simulation.SystemAnchor.End);
+        context.AddUi(new SquadShapeButton(_shapes, () => context.Tick, context.Enqueue));
         context.AddWorldPress(Press);
         context.AddFrame(Frame);
     }
 
     /// <summary>
-    /// A right press on the ground: taken when a group is selected (the drag decides on the release what it was).
+    /// A right press on the ground: taken when a group is selected (the drag decides on the release what it was), in the shape of the squad most
+    /// of them are in.
     /// </summary>
-    bool Press(UiPickContext press) => _drag.Press(press.Pixel, press.Shift, press.Selected);
+    bool Press(UiPickContext press) =>
+        _drag.Press(press.Pixel, press.Shift, press.Selected, _shapes.ForSelection(press.Selected, press.Snapshot));
 
     /// <summary>
     /// Once a frame: follows the drag and acts on what it answers.
@@ -91,14 +99,14 @@ public sealed class FormationsMod : IMod
         switch (step.Kind)
         {
             case FormationStepKind.Preview:
-                _markers.Show([.. step.Places.Select(p => OnGround(p.Place))], step.Facing, step.Radii);
+                _markers.Show([.. step.Places.Select(p => OnGround(p.Place))], step.Facing, step.Radii, step.Facings);
                 break;
             case FormationStepKind.Move:
                 _markers.Clear();
                 _context.Interface.MoveSelection(step.Target, step.Queued);
                 break;
             case FormationStepKind.Formation:
-                _markers.Show([.. step.Places.Select(p => OnGround(p.Place))], step.Facing, step.Radii);
+                _markers.Show([.. step.Places.Select(p => OnGround(p.Place))], step.Facing, step.Radii, step.Facings);
                 _markers.Fade();
                 foreach (var order in FormationOrders.Of(step, frame.Tick, _hooks.Points, _hooks.Facings)) _context.Enqueue(order);
                 break;

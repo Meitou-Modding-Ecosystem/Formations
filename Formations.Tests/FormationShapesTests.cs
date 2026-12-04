@@ -1,0 +1,221 @@
+using System.Numerics;
+using Meitou.Simulation;
+
+namespace Formations.Tests;
+
+/// <summary>
+/// The shapes a squad takes on a drag (docs/formations.md "Shapes"): box, circle, wedge and column places and facings, bodies never overlapping,
+/// the Squads tab's cycle and the saved choices.
+/// </summary>
+public sealed class FormationShapesTests
+{
+    /// <summary>
+    /// The drag the tests use: 60 along +X, the squad behind it at -Z (so the front faces +Z).
+    /// </summary>
+    static readonly Vector2 From = new(0, 0), To = new(60, 0), Rear = new(30, -100);
+
+    /// <summary>
+    /// <paramref name="n"/> people standing in a row behind the drag.
+    /// </summary>
+    static Vector2[] Standing(int n) => [.. Enumerable.Range(0, n).Select(i => new Vector2(i * 10, -100))];
+
+    /// <summary>
+    /// <paramref name="n"/> people's radii.
+    /// </summary>
+    static float[] People(int n) => [.. Enumerable.Repeat(FormationLayout.HumanRadius, n)];
+
+    /// <summary>
+    /// Asserts no two bodies of <paramref name="layout"/> overlap.
+    /// </summary>
+    static void NoOverlap(ShapedLayout layout)
+    {
+        for (int i = 0; i < layout.Places.Length; i++)
+            for (int j = i + 1; j < layout.Places.Length; j++)
+                Assert.True(Vector2.Distance(layout.Places[i], layout.Places[j]) >= layout.Radii[i] + layout.Radii[j] - 1e-3f,
+                    $"places {i} and {j} overlap");
+    }
+
+    [Fact]
+    public void The_button_cycles_through_every_shape_and_back_to_a_line()
+    {
+        var shape = FormationShape.Line;
+        var seen = new List<FormationShape>();
+        for (int i = 0; i < FormationShapes.All.Count; i++) seen.Add(shape = FormationShapes.Next(shape));
+
+        Assert.Equal([FormationShape.Box, FormationShape.Circle, FormationShape.Wedge, FormationShape.Column, FormationShape.Line], seen);
+        Assert.Equal("Formation: Wedge", SquadShapeButton.Caption(FormationShape.Wedge));
+    }
+
+    [Fact]
+    public void A_line_is_the_plain_ranked_layout()
+    {
+        var line = FormationShapes.Arrange(FormationShape.Line, From, To, Standing(4), People(4), Rear);
+        var plain = FormationLayout.Arrange(From, To, Standing(4), People(4), Rear);
+
+        Assert.Equal(plain.Places, line.Places);
+        Assert.All(line.Facings, f => Assert.Equal(new Vector2(0, 1), f));
+    }
+
+    [Fact]
+    public void A_box_of_nine_stands_three_by_three_as_deep_as_it_is_wide()
+    {
+        var box = FormationShapes.Arrange(FormationShape.Box, From, To, Standing(9), People(9), Rear);
+
+        var xs = box.Places.Select(p => MathF.Round(p.X, 2)).Distinct().ToArray();
+        var zs = box.Places.Select(p => MathF.Round(p.Y, 2)).Distinct().OrderByDescending(z => z).ToArray();
+        Assert.Equal(3, xs.Length);
+        Assert.Equal(3, zs.Length);
+        Assert.Equal(xs.Max() - xs.Min(), zs[0] - zs[^1], 3);
+        Assert.Equal(0, zs[0], 3);                                  // the front edge on the drag
+        Assert.All(box.Facings, f => Assert.Equal(new Vector2(0, 1), f));
+        NoOverlap(box);
+    }
+
+    [Fact]
+    public void A_circle_rings_the_drags_middle_with_the_drag_as_its_diameter_and_faces_out()
+    {
+        var circle = FormationShapes.Arrange(FormationShape.Circle, From, To, Standing(8), People(8), Rear);
+        var centre = new Vector2(30, 0);
+
+        Assert.All(circle.Places, p => Assert.Equal(30, Vector2.Distance(p, centre), 2));
+        for (int i = 0; i < 8; i++) Assert.Equal(1, Vector2.Dot(Vector2.Normalize(circle.Places[i] - centre), circle.Facings[i]), 4);
+        NoOverlap(circle);
+    }
+
+    [Fact]
+    public void A_long_drag_keeps_the_ring_no_wider_than_a_lines_widest_gaps()
+    {
+        var circle = FormationShapes.Arrange(FormationShape.Circle, From, new(1000, 0), Standing(4), People(4), Rear);
+
+        var centre = new Vector2(500, 0);
+        Assert.All(circle.Places, p => Assert.Equal(FormationLayout.MaxSpacing / MathF.Sqrt(2), Vector2.Distance(p, centre), 2));
+    }
+
+    [Fact]
+    public void A_short_drag_widens_the_circle_until_the_bodies_fit()
+    {
+        var circle = FormationShapes.Arrange(FormationShape.Circle, From, new(2, 0), Standing(10), People(10), Rear);
+
+        NoOverlap(circle);
+        Assert.True(circle.Places.Max(p => Vector2.Distance(p, new(1, 0))) > 10);
+    }
+
+    [Fact]
+    public void A_big_creature_takes_its_room_on_the_ring()
+    {
+        float[] radii = [4, 4, 14, 4];
+        var circle = FormationShapes.Arrange(FormationShape.Circle, From, new(4, 0), Standing(4), radii, Rear);
+
+        NoOverlap(circle);
+    }
+
+    [Fact]
+    public void A_wedge_puts_the_frontmost_at_the_drags_middle_and_the_arms_back_to_its_ends()
+    {
+        var standing = Standing(5);
+        standing[2] = new(20, -60);                                  // nearest the front: the point
+        var wedge = FormationShapes.Arrange(FormationShape.Wedge, From, To, standing, People(5), Rear);
+
+        Assert.Equal(new Vector2(30, 0), wedge.Places[2]);
+        Assert.All(wedge.Places.Where((_, i) => i != 2), p => Assert.True(p.Y < 0, "the arms run back"));
+        Assert.Equal(2, wedge.Places.Count(p => p.X < 30));
+        Assert.Equal(2, wedge.Places.Count(p => p.X > 30));
+        Assert.Equal(0, wedge.Places.Min(p => p.X), 2);              // the mouth at the drag's ends
+        Assert.Equal(60, wedge.Places.Max(p => p.X), 2);
+        Assert.All(wedge.Facings, f => Assert.Equal(new Vector2(0, 1), f));
+        NoOverlap(wedge);
+    }
+
+    [Fact]
+    public void Each_character_joins_the_wedge_arm_on_its_own_side()
+    {
+        var wedge = FormationShapes.Arrange(FormationShape.Wedge, From, To, Standing(3), People(3), Rear);
+
+        Assert.True(wedge.Places[0].X < wedge.Places[2].X);
+    }
+
+    [Theory]
+    [InlineData(6, 2)]
+    [InlineData(9, 3)]
+    public void A_column_runs_back_two_or_three_wide_whatever_the_drags_length(int count, int files)
+    {
+        var column = FormationShapes.Arrange(FormationShape.Column, From, new(500, 0), Standing(count), People(count), Rear);
+
+        Assert.Equal(files, column.Places.Select(p => MathF.Round(p.X, 2)).Distinct().Count());
+        Assert.Equal(count / files, column.Places.Select(p => MathF.Round(p.Y, 2)).Distinct().Count());
+        Assert.All(column.Places, p => Assert.InRange(p.X, 230, 270));
+        NoOverlap(column);
+    }
+
+    [Fact]
+    public void A_drag_lays_out_the_shape_it_was_pressed_with_and_each_place_faces_its_own_way()
+    {
+        var drag = new FormationDrag();
+        CharacterId[] four = [new(1, 0), new(2, 0), new(3, 0), new(4, 0)];
+        drag.Press(new(0, 0), false, four, FormationShape.Circle);
+
+        var step = drag.Update(false, new(40, 0), p => new Vector3(p.X, 0, p.Y), id => new Vector3(id.Slot * 10, 0, 100));
+
+        Assert.Equal(FormationStepKind.Formation, step.Kind);
+        Assert.NotNull(step.Facings);
+        for (int i = 0; i < 4; i++)
+        {
+            var place = new Vector2(step.Places[i].Place.X, step.Places[i].Place.Z);
+            Assert.Equal(20, Vector2.Distance(place, new(20, 0)), 2);
+            Assert.Equal(1, Vector2.Dot(Vector2.Normalize(place - new Vector2(20, 0)), step.FacingAt(i)), 4);
+        }
+    }
+
+    [Fact]
+    public void The_markers_turn_each_figure_its_own_way()
+    {
+        var meshes = FormationMarkers.Meshes([Vector3.Zero, Vector3.Zero], [Vector2.UnitX, -Vector2.UnitX], 1);
+
+        Assert.Equal(FormationMarkers.Turn(Vector2.UnitX), meshes[0].Transform);
+        Assert.Equal(FormationMarkers.Turn(-Vector2.UnitX), meshes[1].Transform);
+    }
+
+    [Fact]
+    public void Saved_squads_the_world_has_not_found_are_saved_again_as_they_were()
+    {
+        var saved = new MemoryStream();
+        using (var writer = new BinaryWriter(saved, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            writer.Write((byte)1);
+            writer.Write(2);
+            writer.Write((byte)FormationShape.Wedge);
+            writer.Write(2);
+            writer.Write(11UL);
+            writer.Write(12UL);
+            writer.Write((byte)99);                                 // a shape this build does not know: dropped
+            writer.Write(1);
+            writer.Write(13UL);
+        }
+
+        var system = new SquadShapesSystem(new SquadShapes());
+        saved.Position = 0;
+        system.Read(saved);
+        var again = new MemoryStream();
+        system.Write(again);
+
+        again.Position = 0;
+        using var reader = new BinaryReader(again);
+        Assert.Equal(1, reader.ReadByte());
+        Assert.Equal(1, reader.ReadInt32());
+        Assert.Equal((byte)FormationShape.Wedge, reader.ReadByte());
+        Assert.Equal(2, reader.ReadInt32());
+        Assert.Equal(11UL, reader.ReadUInt64());
+        Assert.Equal(12UL, reader.ReadUInt64());
+    }
+
+    [Fact]
+    public void A_shape_asked_for_shows_on_the_button_until_the_world_holds_it()
+    {
+        var shapes = new SquadShapes();
+
+        shapes.Ask(3, FormationShape.Box);
+
+        Assert.Equal(FormationShape.Box, shapes.Of(3));
+        Assert.Equal(FormationShape.Line, shapes.Of(4));
+    }
+}

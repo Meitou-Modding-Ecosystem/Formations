@@ -1,7 +1,8 @@
 # Formations
 
 A [MeitouClient](https://github.com/Meitou-Modding-Ecosystem/MeitouClient) code mod: select a group, hold the right mouse button on the ground
-and drag sideways, and the squad lines up along the line you drew, further apart the longer you drag. A plain right click is still a move.
+and drag sideways, and the squad lines up along the line you drew, further apart the longer you drag; each squad's shape (line, box, circle,
+wedge, column) is set on the Squads tab. A plain right click is still a move.
 GPL-3.0-or-later. What it does and how: [docs/formations.md](docs/formations.md).
 
 - Build and run locally with Visual Studio, VS Code or the terminal (this repo's engine or the installed launcher, deployed to the game): [docs/play.md](docs/play.md).

@@ -7,7 +7,7 @@ namespace Formations;
 /// <summary>
 /// The move orders of an ended drag (docs/formations.md "Orders"): one order with each character's point (<c>MoveOrder.Points</c>), which keeps
 /// the group in one speed group as a right click does; without that hook, one order per character, each walking at its own pace. With
-/// <c>MoveOrder.Facings</c> every character turns to the formation's front on arrival.
+/// <c>MoveOrder.Facings</c> every character turns to its place's facing on arrival (the formation's front; a circle's face out).
 /// </summary>
 public static class FormationOrders
 {
@@ -24,8 +24,10 @@ public static class FormationOrders
             : [Together(step, tick, points)];
         if (facings is not null && step.Facing.LengthSquared() > 1e-8f)
         {
-            float yaw = Yaw(step.Facing);
-            foreach (var order in orders) facings.SetValue(order, order.Characters.ToDictionary(id => id, _ => yaw));
+            var yaws = new Dictionary<CharacterId, float>();
+            for (int i = 0; i < step.Places.Count; i++)
+                if (step.FacingAt(i) is { } way && way.LengthSquared() > 1e-8f) yaws[step.Places[i].Who] = Yaw(way);
+            foreach (var order in orders) facings.SetValue(order, order.Characters.Where(yaws.ContainsKey).ToDictionary(id => id, id => yaws[id]));
         }
 
         return orders;
