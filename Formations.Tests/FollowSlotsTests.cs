@@ -163,6 +163,7 @@ public sealed class FollowSlotsTests
     [InlineData(FormationShape.Line)]
     [InlineData(FormationShape.Box)]
     [InlineData(FormationShape.Circle)]
+    [InlineData(FormationShape.Column)]
     public void A_drags_spacing_spreads_the_followers_that_far_apart(FormationShape shape)
     {
         var tight = FollowSlots.Of(shape, People(9), 0, ahead: false, gap: FollowSlots.Gap);
