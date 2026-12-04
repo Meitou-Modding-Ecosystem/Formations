@@ -35,7 +35,7 @@ the box's DELETE button is (its skin `Kenshi_Button1Skin`, painted font and text
 template, and always sets its text colour). A click opens the list of shapes under it, over the portraits (Line, Box, Circle, Wedge, Column;
 the squad's own in the skin's checked colour); a click on one sets it and closes the list, as does a second click on the button or leaving
 the Squads tab. A new squad is a Line. A tick box right of the button (skin `Kenshi_TickBoxSkin`; a mod node can't set the skin's checked
-state, so a ticked box shows an X) sets the leader walking ahead when the squad follows ("Following"); the choice is saved with the shape.
+state and draws no text, so a ticked box gets an X label laid over it) sets the leader walking ahead when the squad follows ("Following"); the choice is saved with the shape.
 `FormationShapes` lays them out:
 
 - **Line**: the layout above.

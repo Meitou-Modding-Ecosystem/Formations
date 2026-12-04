@@ -35,6 +35,11 @@ public sealed class FormationShapesTests
     static Meitou.Game.Ui.UiNode Tick(Meitou.Game.Ui.UiNode box) => box.Children.Single(c => c.Id == "squad-lead-tick");
 
     /// <summary>
+    /// The tick box's mark text: the X label laid over a ticked box, empty when not ticked.
+    /// </summary>
+    static string Mark(Meitou.Game.Ui.UiNode box) => box.Children.SingleOrDefault(c => c.Id == "squad-lead-mark")?.Text ?? "";
+
+    /// <summary>
     /// Asserts no two bodies of <paramref name="layout"/> overlap.
     /// </summary>
     static void NoOverlap(ShapedLayout layout)
@@ -364,10 +369,12 @@ public sealed class FormationShapesTests
         var shapes = new SquadShapes();
         var sent = new List<SimCommand>();
         var dropdown = new SquadShapeButton(shapes, () => 7, sent.Add);
-        Assert.Equal("", Tick(dropdown.Node(3, now: 0)).Text);
+        Assert.Equal("", Mark(dropdown.Node(3, now: 0)));
 
         dropdown.ToggleLead(Tick(dropdown.Node(3, now: 0)).Argument);
-        Assert.Equal(SquadShapeButton.Ticked, Tick(dropdown.Node(3, now: 10)).Text);
+        var ticked = dropdown.Node(3, now: 10);
+        Assert.Equal(SquadShapeButton.Ticked, Mark(ticked));
+        Assert.False(ticked.Children.Single(c => c.Id == "squad-lead-mark").Pickable);   // clicks reach the box under it
         Assert.True(shapes.LeaderAhead(3));
         Assert.False(shapes.LeaderAhead(4));
 

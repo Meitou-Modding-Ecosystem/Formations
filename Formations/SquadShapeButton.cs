@@ -34,7 +34,8 @@ public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action
     public static readonly UiPlacement TickPlacement =
         new(UiLength.Percent(3.5f), UiLength.Percent(15), UiLength.Percent(65), UiLength.Percent(7.2f));
     /// <summary>
-    /// The game's tick box skin. A mod node can't set the skin's checked state, so a ticked box shows an X.
+    /// The game's tick box skin. A mod node can't set the skin's checked state, and the skin draws no text, so a ticked box gets an X label
+    /// laid over it.
     /// </summary>
     public const string TickSkin = "Kenshi_TickBoxSkin";
     /// <summary>
@@ -78,7 +79,7 @@ public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action
     /// <summary>
     /// The registered names (set in <see cref="Register"/>; plain ones before, as in the tests).
     /// </summary>
-    string _style = "squad-shape", _listStyle = "squad-shape-list", _tickStyle = "squad-lead-tick", _toggle = "toggle-shape",
+    string _style = "squad-shape", _listStyle = "squad-shape-list", _tickStyle = "squad-lead-tick", _markStyle = "squad-lead-mark", _toggle = "toggle-shape",
         _choose = "choose-shape", _tick = "toggle-lead";
     /// <summary>
     /// The squad whose list is open, null for none.
@@ -96,6 +97,7 @@ public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action
         _style = registration.RegisterStyle("squad-shape", Look);
         _listStyle = registration.RegisterStyle("squad-shape-list", new UiStyle { Skin = ListSkin });
         _tickStyle = registration.RegisterStyle("squad-lead-tick", Look with { Skin = TickSkin });
+        _markStyle = registration.RegisterStyle("squad-lead-mark", Look with { Skin = "", Text = ChosenText });
         _tick = registration.RegisterAction("toggle-lead", context => ToggleLead(context.Argument));
         _toggle = registration.RegisterAction("toggle-shape", context => Toggle(context.Argument));
         _choose = registration.RegisterAction("choose-shape", context => Choose(context.Argument));
@@ -122,15 +124,25 @@ public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action
             Argument = Text(squad),
             Tooltip = "Formation for a right-drag of this squad. Click to choose.",
         });
+        bool ahead = shapes.LeaderAhead(squad);
         root.Children.Add(new UiNode("squad-lead-tick", UiNodeKind.Button)
         {
             Placement = TickPlacement,
             Style = _tickStyle,
-            Text = shapes.LeaderAhead(squad) ? Ticked : "",
             Action = _tick,
             Argument = Text(squad),
             Tooltip = "Leader in front: when the squad follows its leader, the leader walks alone ahead and the formation follows behind.",
         });
+        if (ahead)
+        {
+            root.Children.Add(new UiNode("squad-lead-mark", UiNodeKind.Label)
+            {
+                Placement = TickPlacement,
+                Style = _markStyle,
+                Text = Ticked,
+                Pickable = false,
+            });
+        }
         if (_open != squad) return root;
 
         var list = new UiNode("squad-shape-list") { Placement = ListPlacement, Style = _listStyle, Flow = UiFlow.Column, Padding = 2 };
