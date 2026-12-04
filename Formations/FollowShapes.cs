@@ -51,28 +51,33 @@ public sealed class FollowShapes
             : null;
 
     /// <summary>
-    /// One step: sends the slots of each squad of <paramref name="shapes"/> whose layout changed, and clears those of squads no longer listed.
+    /// One step: sends the slots of each squad of <paramref name="shapes"/> or <paramref name="leading"/> (its leader out in front; a line when
+    /// it has no shape) whose layout changed, and clears those of squads no longer listed.
     /// </summary>
-    public void Apply(World world, IReadOnlyDictionary<int, FormationShape> shapes)
+    public void Apply(World world, IReadOnlyDictionary<int, FormationShape> shapes, IReadOnlySet<int>? leading = null)
     {
         if (_make is null) return;
 
-        foreach (int gone in _sent.Keys.Where(id => !shapes.ContainsKey(id)).ToArray())
+        leading ??= new HashSet<int>();
+        var listed = shapes.Keys.Union(leading).ToHashSet();
+        foreach (int gone in _sent.Keys.Where(id => !listed.Contains(id)).ToArray())
         {
             _sent.Remove(gone);
             Send(world, gone, null);
         }
 
-        foreach (var (id, shape) in shapes)
+        foreach (int id in listed)
         {
             if (world.Squads.Find(id) is not { } squad) continue;
             if (Members(world, squad) is not { } members) continue;
 
-            ulong key = Key(shape, members);
+            var shape = shapes.GetValueOrDefault(id);
+            bool leadOut = leading.Contains(id);
+            ulong key = Key(shape, members) ^ (leadOut ? 0x8000_0000_0000_0000UL : 0);
             if (_sent.TryGetValue(id, out ulong sent) && sent == key) continue;
 
             _sent[id] = key;
-            Send(world, id, Slots(shape, members));
+            Send(world, id, Slots(shape, members, leadOut));
         }
     }
 
@@ -138,11 +143,14 @@ public sealed class FollowShapes
         world.Characters.Cold(id.Slot) is { } cold ? CharacterSize.Radius(cold.FootprintRadius, cold.Medical?.ScaleK ?? 1) : FormationLayout.HumanRadius;
 
     /// <summary>
-    /// The slots of the members (leader first) in <paramref name="shape"/>.
+    /// The slots of the members (leader first) in <paramref name="shape"/>; with <paramref name="leadOut"/> the leader walks alone in front and
+    /// the rest form the shape behind it.
     /// </summary>
-    public static Dictionary<CharacterId, Vector2> Slots(FormationShape shape, IReadOnlyList<(CharacterId Id, float Radius)> members)
+    public static Dictionary<CharacterId, Vector2> Slots(FormationShape shape, IReadOnlyList<(CharacterId Id, float Radius)> members,
+        bool leadOut = false)
     {
-        var slots = FollowSlots.Of(shape, [.. members.Select(m => m.Radius)], 0);
+        var radii = members.Select(m => m.Radius).ToArray();
+        var slots = leadOut ? FollowSlots.Behind(shape, radii, 0) : FollowSlots.Of(shape, radii, 0);
         var result = new Dictionary<CharacterId, Vector2>();
         for (int i = 1; i < members.Count; i++) result[members[i].Id] = slots[i];
         return result;

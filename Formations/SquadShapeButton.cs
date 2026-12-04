@@ -9,7 +9,7 @@ namespace Formations;
 /// between the name box and the size count, drawn as the box's DELETE button, shows the squad's shape; a click opens the list of shapes under it
 /// (over the portraits), and a click on one sets it and closes the list, as does a second click on the button. One list is open at a time.
 /// </summary>
-public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action<SimCommand> enqueue) : IUiExtension
+public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action<SimCommand> enqueue, string? atlas = null) : IUiExtension
 {
     /// <summary>
     /// The overview's screen id.
@@ -25,7 +25,22 @@ public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action
     /// Where the button sits in a squad box: the share of the box's width and height (left, top, width, height) free between the name box
     /// (to 37%) and the size count (from 70%), level with DELETE (<c>Kenshi_SquadBox.layout</c>).
     /// </summary>
-    public static readonly UiPlacement Placement = new(UiLength.Percent(29), UiLength.Percent(19.5f), UiLength.Percent(39.5f), UiLength.Percent(4.9f));
+    public static readonly UiPlacement Placement = new(UiLength.Percent(22), UiLength.Percent(19.5f), UiLength.Percent(38.5f), UiLength.Percent(4.9f));
+
+    /// <summary>
+    /// The tick box's left edge and the top strip's top, height and right end (shares of the box): the box sits after the button, its "LEAD"
+    /// label after it, up to the size count.
+    /// </summary>
+    const float TickLeft = 0.615f, StripTop = 0.049f, StripHeight = 0.195f, StripEnd = 0.703f;
+    /// <summary>
+    /// The game's tick box skin; its ticked picture is <see cref="TickedCrop"/> of <c>Kenshi_UI.png</c> (the skin's <c>normal_checked</c>), drawn
+    /// over it, since a mod node cannot set the skin's checked state.
+    /// </summary>
+    public const string TickSkin = "Kenshi_TickBoxSkin";
+    /// <summary>
+    /// The tick box skin's ticked picture in <c>Kenshi_UI.png</c> (x, y, width, height in pixels).
+    /// </summary>
+    public static readonly UiImageCrop TickedCrop = UiImageCrop.Pixels(639, 456, 35, 33);
 
     /// <summary>
     /// The DELETE button's look: the <c>Kenshi_Button1</c> template's skin, painted font and centred text, and the skin's text colours (normal,
@@ -63,7 +78,8 @@ public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action
     /// <summary>
     /// The registered names (set in <see cref="Register"/>; plain ones before, as in the tests).
     /// </summary>
-    string _style = "squad-shape", _listStyle = "squad-shape-list", _toggle = "toggle-shape", _choose = "choose-shape";
+    string _style = "squad-shape", _listStyle = "squad-shape-list", _toggle = "toggle-shape", _choose = "choose-shape",
+        _tickStyle = "squad-lead-tick", _labelStyle = "squad-lead-label", _lead = "toggle-lead";
     /// <summary>
     /// The squad whose list is open, null for none.
     /// </summary>
@@ -81,14 +97,17 @@ public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action
         _listStyle = registration.RegisterStyle("squad-shape-list", new UiStyle { Skin = ListSkin });
         _toggle = registration.RegisterAction("toggle-shape", context => Toggle(context.Argument));
         _choose = registration.RegisterAction("choose-shape", context => Choose(context.Argument));
+        _tickStyle = registration.RegisterStyle("squad-lead-tick", new UiStyle { Skin = TickSkin });
+        _labelStyle = registration.RegisterStyle("squad-lead-label", Look with { Skin = "", TextAlign = "Left VCenter", Hover = null, Active = null });
+        _lead = registration.RegisterAction("toggle-lead", context => ToggleLead(context.Argument));
         registration.AddScreenControls(Overview, UiScreens.SquadCells, UiAnchorPlacement.Inside,
-            context => context.Squad is { } squad ? Node(squad, Environment.TickCount64) : null);
+            context => context.Squad is { } squad ? Node(squad, Environment.TickCount64, context.Anchor.Height) : null);
     }
 
     /// <summary>
     /// The controls of <paramref name="squad"/>'s box at <paramref name="now"/> (milliseconds): the button, and the list when it is open.
     /// </summary>
-    public UiNode Node(int squad, long now)
+    public UiNode Node(int squad, long now, float boxHeight = 150)
     {
         if (_open is not null && now - _drawn > ForgetMilliseconds) _open = null;
         _drawn = now;
@@ -104,6 +123,7 @@ public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action
             Argument = Text(squad),
             Tooltip = "Formation for a right-drag of this squad. Click to choose.",
         });
+        AddLeadTick(root, squad, boxHeight);
         if (_open != squad) return root;
 
         var list = new UiNode("squad-shape-list") { Placement = ListPlacement, Style = _listStyle, Flow = UiFlow.Column, Padding = 2 };
@@ -121,6 +141,68 @@ public sealed class SquadShapeButton(SquadShapes shapes, Func<long> tick, Action
         }
         root.Children.Add(list);
         return root;
+    }
+
+    /// <summary>
+    /// The "LEAD" tick box after the button (a square as tall as the strip): ticked, the squad's leader walks alone in front and the formation
+    /// follows behind it (<see cref="FollowSlots.Behind"/>). Ticked, the skin's checked picture is drawn over it from the game's atlas, or an X when
+    /// the atlas was not found.
+    /// </summary>
+    void AddLeadTick(UiNode root, int squad, float boxHeight)
+    {
+        float side = StripHeight * boxHeight;
+        bool on = shapes.LeadsOut(squad);
+        const string tip = "Lead from the front: the leader walks alone ahead and the formation follows behind.";
+        var box = new UiPlacement(new UiLength(side), UiLength.Percent(StripHeight * 100), UiLength.Percent(TickLeft * 100),
+            UiLength.Percent(StripTop * 100));
+        root.Children.Add(new UiNode("squad-lead", UiNodeKind.Button)
+        {
+            Placement = box, Style = _tickStyle, Action = _lead, Argument = Text(squad), Tooltip = tip,
+        });
+        if (on)
+        {
+            root.Children.Add(atlas is not null
+                ? new UiNode("squad-lead-ticked", UiNodeKind.Image) { Placement = box, Image = atlas, ImageCrop = TickedCrop, Pickable = false }
+                : new UiNode("squad-lead-ticked", UiNodeKind.Label) { Placement = box, Style = _style, Text = "X", Pickable = false });
+        }
+
+        root.Children.Add(new UiNode("squad-lead-label", UiNodeKind.Label)
+        {
+            Placement = new(new UiLength(-side - 4, StripEnd - TickLeft), UiLength.Percent(StripHeight * 100), new UiLength(side + 4, TickLeft),
+                UiLength.Percent(StripTop * 100)),
+            Style = _labelStyle,
+            Text = "LEAD",
+            Tooltip = tip,
+        });
+    }
+
+    /// <summary>
+    /// A click on the tick box of the squad named by <paramref name="argument"/>: asks the world to turn its lead-out over.
+    /// </summary>
+    public void ToggleLead(string argument)
+    {
+        if (!int.TryParse(argument, NumberStyles.Integer, CultureInfo.InvariantCulture, out int squad)) return;
+
+        bool on = !shapes.LeadsOut(squad);
+        shapes.AskLead(squad, on);
+        enqueue(new SetSquadLeadOut(squad, on) { Tick = tick() });
+    }
+
+    /// <summary>
+    /// The game's UI atlas (<c>Kenshi_UI.png</c>) for a mod in <paramref name="modFolder"/>: under KENSHI_PATH, beside the game's mods folder, beside
+    /// the Steam Workshop folder, or in the default Steam install; null when none is there.
+    /// </summary>
+    public static string? FindAtlas(string modFolder)
+    {
+        string atlas = Path.Combine("data", "gui", "gfx", "Kenshi_UI.png");
+        string?[] roots =
+        [
+            Environment.GetEnvironmentVariable("KENSHI_PATH"),
+            Path.Combine(modFolder, "..", ".."),
+            Path.Combine(modFolder, "..", "..", "..", "..", "common", "Kenshi"),
+            @"C:\Program Files (x86)\Steam\steamapps\common\Kenshi",
+        ];
+        return roots.Where(r => !string.IsNullOrEmpty(r)).Select(r => Path.GetFullPath(Path.Combine(r!, atlas))).FirstOrDefault(File.Exists);
     }
 
     /// <summary>

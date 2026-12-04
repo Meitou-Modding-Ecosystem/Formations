@@ -34,7 +34,8 @@ Each squad has a formation shape, chosen on the overview's Squads tab from a dro
 the box's DELETE button is (its skin `Kenshi_Button1Skin`, painted font and text colours: a mod node names a skin, not the `Kenshi_Button1`
 template, and always sets its text colour). A click opens the list of shapes under it, over the portraits (Line, Box, Circle, Wedge, Column;
 the squad's own in the skin's checked colour); a click on one sets it and closes the list, as does a second click on the button or leaving
-the Squads tab. A new squad is a Line. `FormationShapes` lays them out:
+the Squads tab. A new squad is a Line. A `LEAD` tick box after the button sets the squad to follow its leader from behind (Following,
+below). `FormationShapes` lays them out:
 
 - **Line**: the layout above.
 - **Box**: the drag is the front edge; at most the square root of the count stand in front (fewer when the drag is too short for them), and
@@ -98,6 +99,14 @@ The stations are measured from the squad mate the members follow (`FollowShapes.
 leader's choice, then squad order, on a tie), else the leader. The engine aims each follower at the character it follows plus its station, so a
 layout measured from the leader while everyone follows another mate left that mate's place empty and the leader outside the shape (it kept a
 station of the game's own formation). Whoever is followed stands at the origin and the leader takes a place like any member.
+
+**Lead from the front**: a `LEAD` tick box after the Formation button in each squad box (`SquadShapeButton`) turns it on for that squad
+(`SetSquadLeadOut`, applied at once while paused, saved with the shape: the shape byte's top bit). Then whoever is followed walks alone in
+front and the rest form the squad's shape behind it (`FollowSlots.Behind`): centred on its track, their nearest body 12 (`FollowSlots.LeadGap`)
+behind its own, so a circle is a full ring of the others following the leader. It works for a Line squad too (a line abreast behind the
+leader). A mod node cannot set the tick box skin's checked state, so a ticked box draws the skin's checked picture over it, cropped from the
+game's `Kenshi_UI.png` (found under KENSHI_PATH, beside the game's mods folder, beside the Workshop folder or in the default Steam install),
+or an X when it is not found.
 
 ## Engine hooks
 

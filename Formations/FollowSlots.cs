@@ -32,6 +32,33 @@ public static class FollowSlots
     }
 
     /// <summary>
+    /// The room between the leader walking out in front and the nearest body of the formation behind it (<see cref="Behind"/>).
+    /// </summary>
+    public const float LeadGap = 12;
+
+    /// <summary>
+    /// The slots with the leader (<paramref name="head"/>) walking alone in front: the others in <paramref name="shape"/> behind it, centred on
+    /// its track, their nearest body <see cref="LeadGap"/> behind the leader's (a circle's ring wholly behind it). The leader's slot is the origin.
+    /// </summary>
+    public static Vector2[] Behind(FormationShape shape, IReadOnlyList<float> radii, int head)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(head);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(head, radii.Count);
+        var result = new Vector2[radii.Count];
+        if (radii.Count == 1) return result;
+
+        int[] others = [.. Enumerable.Range(0, radii.Count).Where(i => i != head)];
+        float[] theirs = [.. others.Select(i => radii[i])];
+        var placed = theirs.Length == 1 ? [Vector2.Zero] : Of(shape, theirs, 0);
+
+        float front = placed.Select((p, k) => p.X - theirs[k]).Min();
+        float left = placed.Select((p, k) => p.Y - theirs[k]).Min(), right = placed.Select((p, k) => p.Y + theirs[k]).Max();
+        var shift = new Vector2(radii[head] + LeadGap - front, -(left + right) / 2);
+        for (int k = 0; k < others.Length; k++) result[others[k]] = placed[k] + shift;
+        return result;
+    }
+
+    /// <summary>
     /// The drag's length that lays <paramref name="shape"/> compactly: the bodies of its front side by side, <see cref="Gap"/> apart.
     /// </summary>
     public static float Length(FormationShape shape, IReadOnlyList<float> radii)

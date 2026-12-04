@@ -124,4 +124,37 @@ public sealed class FollowSlotsTests
 
         Assert.Equal(taban, head);
     }
+
+    [Theory]
+    [InlineData(FormationShape.Line)]
+    [InlineData(FormationShape.Box)]
+    [InlineData(FormationShape.Circle)]
+    [InlineData(FormationShape.Wedge)]
+    [InlineData(FormationShape.Column)]
+    public void Leading_out_the_leader_walks_alone_ahead_and_the_shape_follows_behind(FormationShape shape)
+    {
+        float[] radii = [4, 4, 7, 4, 4, 4, 4, 4, 4];
+        var slots = FollowSlots.Behind(shape, radii, 0);
+
+        Assert.Equal(Vector2.Zero, slots[0]);
+        for (int i = 1; i < slots.Length; i++)
+            Assert.True(slots[i].X - radii[i] >= radii[0] + FollowSlots.LeadGap - 1e-3f, $"member {i} stands behind the leader");
+        float left = slots.Skip(1).Select((p, k) => p.Y - radii[k + 1]).Min(), right = slots.Skip(1).Select((p, k) => p.Y + radii[k + 1]).Max();
+        Assert.Equal(0, (left + right) / 2, 3);                                       // centred on the leader's track
+        Assert.Equal(radii[0] + FollowSlots.LeadGap, slots.Skip(1).Select((p, k) => p.X - radii[k + 1]).Min(), 3);
+        for (int a = 1; a < slots.Length; a++)
+            for (int b = a + 1; b < slots.Length; b++)
+                Assert.True(Vector2.Distance(slots[a], slots[b]) >= radii[a] + radii[b] - 1e-3f);
+    }
+
+    [Fact]
+    public void Leading_out_a_full_circle_of_the_others_follows_the_leader()
+    {
+        var slots = FollowSlots.Behind(FormationShape.Circle, People(9), 0);
+        var centre = slots.Skip(1).Aggregate(Vector2.Zero, (sum, p) => sum + p) / 8;
+
+        var distances = slots.Skip(1).Select(p => Vector2.Distance(p, centre)).ToArray();
+        Assert.All(distances, d => Assert.Equal(distances[0], d, 1));                  // the eight on one ring, the leader not on it
+        Assert.True(Vector2.Distance(slots[0], centre) > distances[0] + 4);
+    }
 }

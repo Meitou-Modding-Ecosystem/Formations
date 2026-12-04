@@ -55,7 +55,7 @@ public sealed class FormationsMod : IMod
         if (_hooks.Points is null) context.Log("no MoveOrder.Points: each character gets an order of its own");
         if (_hooks.Facings is null) context.Log("no MoveOrder.Facings: the characters keep the way they walked");
         context.AddSystem("squad-shapes", _ => new SquadShapesSystem(_shapes), Meitou.Simulation.SystemAnchor.End);
-        context.AddUi(new SquadShapeButton(_shapes, () => context.Tick, context.Enqueue));
+        context.AddUi(new SquadShapeButton(_shapes, () => context.Tick, context.Enqueue, SquadShapeButton.FindAtlas(context.Folder)));
         context.AddWorldPress(Press);
         context.AddFrame(Frame);
     }

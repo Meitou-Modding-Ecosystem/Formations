@@ -290,14 +290,15 @@ public sealed class FormationShapesTests
         var dropdown = new SquadShapeButton(new SquadShapes(), () => 5, sent.Add);
 
         var closed = dropdown.Node(3, now: 0);
-        Assert.Equal("FORMATION: LINE", Assert.Single(closed.Children).Text);
+        Assert.Equal("FORMATION: LINE", closed.Children[0].Text);
+        Assert.DoesNotContain(closed.Children, c => c.Id == "squad-shape-list");
 
         dropdown.Toggle("3");
         var open = dropdown.Node(3, now: 10);
-        var rows = open.Children[1].Children;
+        var rows = open.Children.Single(c => c.Id == "squad-shape-list").Children;
         Assert.Equal(["LINE", "BOX", "CIRCLE", "WEDGE", "COLUMN"], rows.Select(r => r.Text));
         Assert.Equal(SquadShapeButton.ChosenText, rows[0].TextColour);
-        Assert.Single(dropdown.Node(4, now: 20).Children);                    // another squad's box stays closed
+        Assert.DoesNotContain(dropdown.Node(4, now: 20).Children, c => c.Id == "squad-shape-list");   // another squad's box stays closed
         Assert.Empty(sent);
     }
 
@@ -309,13 +310,13 @@ public sealed class FormationShapesTests
         var dropdown = new SquadShapeButton(shapes, () => 5, sent.Add);
         dropdown.Toggle("3");
 
-        var wedge = dropdown.Node(3, now: 0).Children[1].Children.Single(r => r.Text == "WEDGE");
+        var wedge = dropdown.Node(3, now: 0).Children.Single(c => c.Id == "squad-shape-list").Children.Single(r => r.Text == "WEDGE");
         dropdown.Choose(wedge.Argument);
 
         Assert.Equal(new SetSquadShape(3, FormationShape.Wedge) { Tick = 5 }, Assert.Single(sent));
         Assert.Equal(FormationShape.Wedge, shapes.Of(3));
         Assert.False(dropdown.IsOpen(3));
-        Assert.Equal("FORMATION: WEDGE", Assert.Single(dropdown.Node(3, now: 10).Children).Text);
+        Assert.Equal("FORMATION: WEDGE", dropdown.Node(3, now: 10).Children[0].Text);
     }
 
     [Fact]
@@ -329,6 +330,56 @@ public sealed class FormationShapesTests
 
         dropdown.Toggle("3");
         dropdown.Node(3, now: 0);
-        Assert.Single(dropdown.Node(3, now: 5000).Children);                  // the tab was not drawn for five seconds
+        Assert.DoesNotContain(dropdown.Node(3, now: 5000).Children, c => c.Id == "squad-shape-list");   // the tab was not drawn for five seconds
+    }
+
+    [Fact]
+    public void The_lead_tick_box_sets_lead_out_for_the_squad_and_shows_ticked()
+    {
+        var shapes = new SquadShapes();
+        var sent = new List<SimCommand>();
+        var squadBox = new SquadShapeButton(shapes, () => 9, sent.Add, atlas: "ui.png");
+        Assert.DoesNotContain(squadBox.Node(3, now: 0).Children, c => c.Id == "squad-lead-ticked");
+
+        squadBox.ToggleLead("3");
+
+        Assert.Equal(new SetSquadLeadOut(3, true) { Tick = 9 }, Assert.Single(sent));
+        Assert.True(shapes.LeadsOut(3));
+        var ticked = squadBox.Node(3, now: 10).Children.Single(c => c.Id == "squad-lead-ticked");
+        Assert.Equal("ui.png", ticked.Image);
+        Assert.Equal(SquadShapeButton.TickedCrop, ticked.ImageCrop);
+        Assert.False(shapes.LeadsOut(4));
+    }
+
+    [Fact]
+    public void Without_the_games_atlas_a_ticked_box_shows_an_x()
+    {
+        var shapes = new SquadShapes();
+        var squadBox = new SquadShapeButton(shapes, () => 0, _ => { });
+        squadBox.ToggleLead("3");
+
+        Assert.Equal("X", squadBox.Node(3, now: 0).Children.Single(c => c.Id == "squad-lead-ticked").Text);
+    }
+
+    [Fact]
+    public void A_saved_lead_out_squad_is_saved_again_with_its_bit()
+    {
+        var saved = new MemoryStream();
+        using (var writer = new BinaryWriter(saved, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            writer.Write((byte)1);
+            writer.Write(1);
+            writer.Write((byte)((byte)FormationShape.Circle | 0x80));
+            writer.Write(1);
+            writer.Write(21UL);
+        }
+
+        var system = new SquadShapesSystem(new SquadShapes());
+        saved.Position = 0;
+        system.Read(saved);
+        var again = new MemoryStream();
+        system.Write(again);
+
+        Assert.Equal(saved.ToArray(), again.ToArray());
     }
 }
