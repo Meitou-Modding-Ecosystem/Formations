@@ -93,8 +93,60 @@ public sealed class FormationDragTests
         Assert.False(drag.Active);
     }
 
+    /// <summary>
+    /// The screen pixel of a world point, the inverse of <see cref="Ground"/>: the screen's y grows toward +Z, so +Z is toward the camera and
+    /// -Z away from it.
+    /// </summary>
+    static Vector2? Screen(Vector3 p) => new Vector2(p.X, p.Z);
+
+    /// <summary>
+    /// Where the pair stands when it is beyond the line, away from the camera.
+    /// </summary>
+    static Vector3? Beyond(CharacterId id) => new Vector3(id.Slot * 10, 5, -100);
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Dragged_left_to_right_the_formation_faces_away_from_the_camera_wherever_the_squad_is(bool squadBeyond)
+    {
+        var drag = new FormationDrag();
+        drag.Press(new(0, 0), false, Pair);
+
+        var preview = drag.Update(true, new(40, 0), Ground, squadBeyond ? Beyond : Standing, Screen);
+
+        Assert.Equal(new Vector2(0, -1), preview.Facing);
+        Assert.All(preview.Places, p => Assert.True(p.Place.Z >= 0));   // any rank behind the front stands toward the camera
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Dragged_right_to_left_the_formation_faces_the_camera_wherever_the_squad_is(bool squadBeyond)
+    {
+        var drag = new FormationDrag();
+        drag.Press(new(40, 0), false, Pair);
+
+        var preview = drag.Update(true, new(0, 0), Ground, squadBeyond ? Beyond : Standing, Screen);
+
+        Assert.Equal(new Vector2(0, 1), preview.Facing);
+    }
+
+    /// <summary>
+    /// A drag straight up the screen (away from the camera) faces left, as a left-to-right drag turned a quarter.
+    /// </summary>
     [Fact]
-    public void The_formation_faces_away_from_the_side_the_squad_comes_from()
+    public void Dragged_up_the_screen_the_formation_faces_left()
+    {
+        var drag = new FormationDrag();
+        drag.Press(new(0, 40), false, Pair);
+
+        var preview = drag.Update(true, new(0, 0), Ground, Standing, Screen);
+
+        Assert.Equal(new Vector2(-1, 0), preview.Facing);
+    }
+
+    [Fact]
+    public void Without_a_projection_the_formation_faces_away_from_the_side_the_squad_comes_from()
     {
         var drag = new FormationDrag();
         drag.Press(new(0, 0), false, Pair);

@@ -22,15 +22,21 @@ The Mods page shows how to use it: the description in the header of `Formations/
 
 - The characters share the line's length: spacing = length / (characters - 1), at least 8 (`MinSpacing`) and at most 40 (`MaxSpacing`). A line
   longer than that keeps 40 between neighbours, centred on the drag's middle.
-- A line too short for everyone at 8 takes as many as fit; the rest stand in ranks behind it, on the side the squad comes from (the side of the
-  line its centre is on), one rank gap behind the other (the spacing, between 8 and 16).
+- A line too short for everyone at 8 takes as many as fit; the rest stand in ranks behind it (opposite the way it faces, below), one rank gap
+  behind the other (the spacing, between 8 and 16).
 - The characters nearest the front fill the front rank, and each rank keeps its characters' order along the line, so paths do not cross.
+
+## Facing
+
+The way the formation faces follows the drag across the screen, not where the squad stands, so the same drag turns them around: dragged left to
+right it faces away from the camera, right to left toward it. In general it faces the drag's screen direction turned a quarter
+counterclockwise (dragged up the screen it faces left), taken as the dragged line's normal whose screen image points that way
+(`FormationDrag.Facing`).
 
 ## Preview
 
 While the drag is held, each character's place is marked in the world (`FormationMarkers`) by the green standing figure Build mode shows at a
-building's usage nodes (`nodemarker.mesh`), turned the way the character will face. The formation faces away from the ranks behind the front,
-so away from the side the squad comes from. After the order the figures shrink away over a second. A figure stands at the dragged line's
+building's usage nodes (`nodemarker.mesh`), turned the way the character will face. After the order the figures shrink away over a second. A figure stands at the dragged line's
 height, lifted onto the terrain where the line runs under it; the order itself takes the ground's.
 
 ## Orders

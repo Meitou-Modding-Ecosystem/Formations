@@ -75,7 +75,7 @@ public sealed class FormationsMod : IMod
         {
             var shown = frame.Snapshot.Characters;
             var step = _drag.Update(_hooks.Held!(frame, MouseButton.Right), frame.Pointer, p => _hooks.MovePoint!(frame, p),
-                id => shown.FirstOrDefault(c => c.Id == id)?.Position);
+                id => shown.FirstOrDefault(c => c.Id == id)?.Position, frame.Project);
             Act(frame, step);
         }
 
