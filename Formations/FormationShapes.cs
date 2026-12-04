@@ -42,7 +42,8 @@ public static class FormationShapes
     public static IReadOnlyList<FormationShape> All { get; } = Enum.GetValues<FormationShape>();
 
     /// <summary>
-    /// The gap between bodies in a column: half a person's width, so the files stay tight.
+    /// The least gap between bodies in a column, half a person's width: a longer drag spreads the files (and the ranks as far) up to a line's
+    /// widest.
     /// </summary>
     public const float ColumnGap = FormationLayout.HumanRadius;
 
@@ -75,7 +76,7 @@ public static class FormationShapes
         {
             FormationShape.Box => Ranked(from, to, positions, radii, rear, new RankRule(SquareColumns: true, SquareRanks: true)),
             FormationShape.Column => Ranked(from, to, positions, radii, rear,
-                new RankRule(MostColumns: radii.Count <= TwoFiles ? 2 : 3, Gap: ColumnGap, SquareRanks: true)),
+                new RankRule(MostColumns: radii.Count <= TwoFiles ? 2 : 3, SquareRanks: true, MinGap: ColumnGap)),
             FormationShape.Circle => Circle(from, to, positions, radii, rear),
             FormationShape.Wedge => Wedge(from, to, positions, radii, rear),
             _ => Ranked(from, to, positions, radii, rear, RankRule.Line),

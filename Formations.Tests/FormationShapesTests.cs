@@ -154,8 +154,27 @@ public sealed class FormationShapesTests
 
         Assert.Equal(files, column.Places.Select(p => MathF.Round(p.X, 2)).Distinct().Count());
         Assert.Equal(count / files, column.Places.Select(p => MathF.Round(p.Y, 2)).Distinct().Count());
-        Assert.All(column.Places, p => Assert.InRange(p.X, 230, 270));
+        Assert.All(column.Places, p => Assert.InRange(p.X, 200, 300));
         NoOverlap(column);
+    }
+
+    [Fact]
+    public void A_longer_drag_loosens_a_column_files_and_ranks_alike_up_to_a_lines_widest()
+    {
+        static float Pitch(IEnumerable<float> values)
+        {
+            var sorted = values.Select(v => MathF.Round(v, 2)).Distinct().Order().ToArray();
+            return sorted[1] - sorted[0];
+        }
+
+        var tight = FormationShapes.Arrange(FormationShape.Column, From, new(4, 0), Standing(6), People(6), Rear);
+        var loose = FormationShapes.Arrange(FormationShape.Column, From, new(30, 0), Standing(6), People(6), Rear);
+        var widest = FormationShapes.Arrange(FormationShape.Column, From, new(500, 0), Standing(6), People(6), Rear);
+
+        Assert.Equal(8 + FormationShapes.ColumnGap, Pitch(tight.Places.Select(p => p.X)), 2);
+        Assert.Equal(30, Pitch(loose.Places.Select(p => p.X)), 2);
+        Assert.Equal(30, Pitch(loose.Places.Select(p => p.Y)), 2);
+        Assert.Equal(FormationLayout.MaxSpacing, Pitch(widest.Places.Select(p => p.X)), 2);
     }
 
     [Fact]
