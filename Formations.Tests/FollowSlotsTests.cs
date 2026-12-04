@@ -158,4 +158,41 @@ public sealed class FollowSlotsTests
         Assert.True(centre.X > radius, "the ring is behind the leader");
         Assert.Equal(0, centre.Y, 2);
     }
+
+    [Theory]
+    [InlineData(FormationShape.Line)]
+    [InlineData(FormationShape.Box)]
+    [InlineData(FormationShape.Circle)]
+    public void A_drags_spacing_spreads_the_followers_that_far_apart(FormationShape shape)
+    {
+        var tight = FollowSlots.Of(shape, People(9), 0, ahead: false, gap: FollowSlots.Gap);
+        var wide = FollowSlots.Of(shape, People(9), 0, ahead: false, gap: 20);
+
+        Assert.Equal(20, SquadSpacing.Of(wide, People(9))!.Value, 1);
+        Assert.Equal(FollowSlots.Gap, SquadSpacing.Of(tight, People(9))!.Value, 1);
+    }
+
+    [Fact]
+    public void The_spacing_of_a_line_is_the_gap_between_neighbours()
+    {
+        Vector2[] places = [new(0, 0), new(20, 0), new(40, 0), new(60, 0)];
+
+        Assert.Equal(12, SquadSpacing.Of(places, People(4))!.Value, 3);
+        Assert.Null(SquadSpacing.Of([Vector2.Zero], People(1)));
+        Assert.Equal(SquadSpacing.MaxGap, SquadSpacing.Of([new(0, 0), new(500, 0)], People(2))!.Value);
+    }
+
+    [Fact]
+    public void A_formations_spacing_is_taken_per_squad_and_not_for_a_lone_member()
+    {
+        CharacterId a = new(1, 0), b = new(2, 0), c = new(3, 0), d = new(4, 0);
+        var step = new FormationStep(FormationStepKind.Formation, default,
+            [(a, new(0, 0, 0)), (b, new(18, 0, 0)), (c, new(100, 0, 0)), (d, new(200, 0, 0))], false);
+        var squads = new Dictionary<CharacterId, int> { [a] = 5, [b] = 5, [c] = 6, [d] = -1 };
+
+        var gaps = SquadSpacing.BySquad(step, id => squads[id]);
+
+        Assert.Equal(10, Assert.Single(gaps, g => g.Key == 5).Value, 3);
+        Assert.False(gaps.ContainsKey(6));
+    }
 }

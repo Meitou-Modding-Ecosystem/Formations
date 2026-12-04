@@ -105,6 +105,11 @@ With the squad's leader-ahead box ticked (`SetSquadLeaderAhead`), whoever is fol
 and set behind it, its foremost body's edge one gap behind the followed one's back (`FollowSlots.Of(..., ahead: true)`), so a circle follows as
 a ring behind one person. A line squad with the box ticked gets stations too: the line marches abreast behind its leader.
 
+A formation drag also sets the spacing each squad keeps while it follows (`SquadSpacing`, `SetSquadSpacing`): the gap between neighbouring
+bodies in the squad's dragged places (the median of each body's gap to its nearest neighbour, 0 to a line's widest 32). Followers then stand
+that far apart in the squad's shape instead of `FollowSlots.Gap`, a line squad too (it marches abreast behind its leader). A squad no drag
+has spaced keeps the game's formation (a line) or the gap of 4. The spacing is saved with the shape and kept until the next drag of the squad.
+
 ## Engine hooks
 
 The mod uses four engine calls, found by reflection (`EngineHooks`), so it loads on any Meitou from its floor:

@@ -79,4 +79,5 @@ A `needs-release` label means the merged change only reaches players after promo
   and saved by the `squad-shapes` system keyed by members' lasting ids.
 - Followers keep a squad's shape through `SquadFormationSlots` (MeitouClientSandbox fork, not yet upstream), found by reflection in
   `Formations/FollowShapes.cs`; without it they follow in the game's formation. A tick box beside the shape button puts the leader alone
-  in front of the shape (`SetSquadLeaderAhead`, saved with the shape).
+  in front of the shape (`SetSquadLeaderAhead`, saved with the shape); a drag's spacing is kept
+  for following too (`SetSquadSpacing`, saved).

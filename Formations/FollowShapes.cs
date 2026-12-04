@@ -7,8 +7,8 @@ namespace Formations;
 
 /// <summary>
 /// Keeps each squad's followers at its shape's places while they follow its leader (docs/formations.md "Following"): for a squad whose shape is
-/// not a line or whose leader walks ahead it sends the engine's <c>SquadFormationSlots</c> (MeitouClientSandbox fork, found by reflection) whenever
-/// its shape, leader, members or their sizes change, and clears it when it is a plain line again. Without the command the squads follow as the game's formation has them.
+/// not a line, whose leader walks ahead or whose spacing a drag set it sends the engine's <c>SquadFormationSlots</c> (MeitouClientSandbox fork, found by reflection) whenever
+/// its shape, leader, members or their sizes change, and clears it when none of those holds any more. Without the command the squads follow as the game's formation has them.
 /// World thread (the shapes system's step).
 /// </summary>
 public sealed class FollowShapes
@@ -53,35 +53,33 @@ public sealed class FollowShapes
     /// <summary>
     /// One step: sends the slots of each squad of <paramref name="shapes"/> whose layout changed, and clears those of squads no longer listed.
     /// </summary>
-    public void Apply(World world, IReadOnlyDictionary<int, FormationShape> shapes) => Apply(world, shapes, new HashSet<int>());
+    public void Apply(World world, IReadOnlyDictionary<int, FormationShape> shapes) =>
+        Apply(world, shapes.ToDictionary(p => p.Key, p => new SquadFollow(p.Value)));
 
     /// <summary>
-    /// One step: as <see cref="Apply(World, IReadOnlyDictionary{int, FormationShape})"/>, the squads of <paramref name="ahead"/> (any shape, a line
-    /// too) with their leader walking alone in front of the shape.
+    /// One step: sends the slots of each squad of <paramref name="squads"/> (any shape, a line too) whose layout changed, and clears those of
+    /// squads no longer listed.
     /// </summary>
-    public void Apply(World world, IReadOnlyDictionary<int, FormationShape> shapes, IReadOnlySet<int> ahead)
+    public void Apply(World world, IReadOnlyDictionary<int, SquadFollow> squads)
     {
         if (_make is null) return;
 
-        var listed = shapes.Keys.Concat(ahead).ToHashSet();
-        foreach (int gone in _sent.Keys.Where(id => !listed.Contains(id)).ToArray())
+        foreach (int gone in _sent.Keys.Where(id => !squads.ContainsKey(id)).ToArray())
         {
             _sent.Remove(gone);
             Send(world, gone, null);
         }
 
-        foreach (int id in listed)
+        foreach (var (id, follow) in squads)
         {
             if (world.Squads.Find(id) is not { } squad) continue;
             if (Members(world, squad) is not { } members) continue;
 
-            var shape = shapes.GetValueOrDefault(id);
-            bool front = ahead.Contains(id);
-            ulong key = Key(shape, front, members);
+            ulong key = Key(follow, members);
             if (_sent.TryGetValue(id, out ulong sent) && sent == key) continue;
 
             _sent[id] = key;
-            Send(world, id, Slots(shape, members, front));
+            Send(world, id, Slots(follow, members));
         }
     }
 
@@ -150,27 +148,28 @@ public sealed class FollowShapes
     /// The slots of the members (leader first) in <paramref name="shape"/>.
     /// </summary>
     public static Dictionary<CharacterId, Vector2> Slots(FormationShape shape, IReadOnlyList<(CharacterId Id, float Radius)> members) =>
-        Slots(shape, members, false);
+        Slots(new SquadFollow(shape), members);
 
     /// <summary>
-    /// The slots of the members (leader first) in <paramref name="shape"/>, with <paramref name="ahead"/> the leader alone in front of it.
+    /// The slots of the members (leader first) in the squad's shape, spacing and leader-ahead choice.
     /// </summary>
-    public static Dictionary<CharacterId, Vector2> Slots(FormationShape shape, IReadOnlyList<(CharacterId Id, float Radius)> members, bool ahead)
+    public static Dictionary<CharacterId, Vector2> Slots(SquadFollow follow, IReadOnlyList<(CharacterId Id, float Radius)> members)
     {
-        var slots = FollowSlots.Of(shape, [.. members.Select(m => m.Radius)], 0, ahead);
+        var slots = FollowSlots.Of(follow.Shape, [.. members.Select(m => m.Radius)], 0, follow.Ahead, follow.Gap);
         var result = new Dictionary<CharacterId, Vector2>();
         for (int i = 1; i < members.Count; i++) result[members[i].Id] = slots[i];
         return result;
     }
 
     /// <summary>
-    /// A key of the shape, whether the leader walks ahead, the members in order and their radii (to 0.1).
+    /// A key of the shape, spacing (to 0.1) and leader-ahead choice, the members in order and their radii (to 0.1).
     /// </summary>
-    static ulong Key(FormationShape shape, bool ahead, List<(CharacterId Id, float Radius)> members)
+    static ulong Key(SquadFollow follow, List<(CharacterId Id, float Radius)> members)
     {
         var hash = new HashCode();
-        hash.Add(shape);
-        hash.Add(ahead);
+        hash.Add(follow.Shape);
+        hash.Add(follow.Ahead);
+        hash.Add((int)MathF.Round(follow.Gap * 10));
         foreach (var (id, radius) in members)
         {
             hash.Add(id);
@@ -189,3 +188,9 @@ public sealed class FollowShapes
         world.Commands.Enqueue(command with { Tick = world.Tick });
     }
 }
+
+/// <summary>
+/// How a squad follows its leader: its <paramref name="Shape"/>, whether the leader walks alone <paramref name="Ahead"/> of it, and the
+/// <paramref name="Gap"/> between bodies (a drag's spacing, else <see cref="FollowSlots.Gap"/>).
+/// </summary>
+public readonly record struct SquadFollow(FormationShape Shape, bool Ahead = false, float Gap = FollowSlots.Gap);

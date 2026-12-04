@@ -8,4 +8,4 @@ Each squad has its own shape: open the Squads tab and click the Formation drop-d
 
 A longer drag spaces them further apart. Big animals like garru, bulls and crabs take room for their size, and their figures are drawn bigger. A drag too short for everyone puts the rest in ranks behind the front. A plain right click is still the normal move, and holding Shift queues the formation after the orders they already have.
 
-A squad set to any shape but Line also keeps that shape while its members follow the squad leader. Tick the box beside the drop-down and the leader walks alone in front with the whole formation behind, so a circle becomes one person leading a ring.
+A squad set to any shape but Line also keeps that shape while its members follow the squad leader. Tick the box beside the drop-down and the leader walks alone in front with the whole formation behind, so a circle becomes one person leading a ring. Squads also keep the spacing of your last drag while they follow, so drag them out wide and they march wide.

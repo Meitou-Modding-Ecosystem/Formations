@@ -216,15 +216,17 @@ public sealed class FormationShapesTests
 
         again.Position = 0;
         using var reader = new BinaryReader(again);
-        Assert.Equal(2, reader.ReadByte());
+        Assert.Equal(3, reader.ReadByte());
         Assert.Equal(2, reader.ReadInt32());
         Assert.Equal((byte)FormationShape.Wedge, reader.ReadByte());
         Assert.False(reader.ReadBoolean());
+        Assert.Equal(-1, reader.ReadSingle());
         Assert.Equal(2, reader.ReadInt32());
         Assert.Equal(11UL, reader.ReadUInt64());
         Assert.Equal(12UL, reader.ReadUInt64());
         Assert.Equal((byte)FormationShape.Line, reader.ReadByte());
         Assert.True(reader.ReadBoolean());
+        Assert.Equal(-1, reader.ReadSingle());
         Assert.Equal(1, reader.ReadInt32());
         Assert.Equal(14UL, reader.ReadUInt64());
     }
@@ -375,7 +377,7 @@ public sealed class FormationShapesTests
     }
 
     [Fact]
-    public void A_version_1_save_loads_with_no_leader_ahead_and_saves_again_as_version_2()
+    public void A_version_1_save_loads_with_no_leader_ahead_and_saves_again_as_the_newest_version()
     {
         var saved = new MemoryStream();
         using (var writer = new BinaryWriter(saved, System.Text.Encoding.UTF8, leaveOpen: true))
@@ -395,11 +397,36 @@ public sealed class FormationShapesTests
 
         again.Position = 0;
         using var reader = new BinaryReader(again);
-        Assert.Equal(2, reader.ReadByte());
+        Assert.Equal(3, reader.ReadByte());
         Assert.Equal(1, reader.ReadInt32());
         Assert.Equal((byte)FormationShape.Box, reader.ReadByte());
         Assert.False(reader.ReadBoolean());
+        Assert.Equal(-1, reader.ReadSingle());
         Assert.Equal(1, reader.ReadInt32());
         Assert.Equal(21UL, reader.ReadUInt64());
+    }
+
+    [Fact]
+    public void A_saved_spacing_waiting_for_its_squad_is_saved_again_as_it_was()
+    {
+        var saved = new MemoryStream();
+        using (var writer = new BinaryWriter(saved, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            writer.Write((byte)3);
+            writer.Write(1);
+            writer.Write((byte)FormationShape.Line);
+            writer.Write(false);
+            writer.Write(12.5f);
+            writer.Write(1);
+            writer.Write(31UL);
+        }
+
+        var system = new SquadShapesSystem(new SquadShapes());
+        saved.Position = 0;
+        system.Read(saved);
+        var again = new MemoryStream();
+        system.Write(again);
+
+        Assert.Equal(saved.ToArray(), again.ToArray());
     }
 }

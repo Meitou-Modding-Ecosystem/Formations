@@ -108,8 +108,19 @@ public sealed class FormationsMod : IMod
                 _markers.Show([.. step.Places.Select(p => OnGround(p.Place))], step.Facing, step.Radii, step.Facings);
                 _markers.Fade();
                 foreach (var order in FormationOrders.Of(step, frame.Tick, _hooks.Points, _hooks.Facings)) _context.Enqueue(order);
+                KeepSpacing(frame, step);
                 break;
         }
+    }
+
+    /// <summary>
+    /// Has each squad of the formation keep its spacing while it follows (<see cref="SquadSpacing"/>).
+    /// </summary>
+    void KeepSpacing(ModFrame frame, FormationStep step)
+    {
+        var squadOf = frame.Snapshot.Characters.Where(c => c.SquadId >= 0).ToDictionary(c => c.Id, c => c.SquadId);
+        foreach (var (squad, gap) in SquadSpacing.BySquad(step, id => squadOf.GetValueOrDefault(id, -1)))
+            _context.Enqueue(new SetSquadSpacing(squad, gap) { Tick = frame.Tick });
     }
 
     /// <summary>
