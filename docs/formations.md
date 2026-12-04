@@ -27,6 +27,29 @@ The Mods page shows how to use it: the description in the header of `Formations/
   below). Each rank stands behind the one before by the two ranks' largest radii plus the gap, at most 8 (for people a rank gap of 8 to 16).
 - The characters nearest the front fill the front rank, and each rank keeps its characters' order along the line, so paths do not cross.
 
+## Shapes
+
+Each squad has a formation shape, chosen on the overview's Squads tab: a `Formation: <shape>` button in each squad box's top strip, between
+the name and the size count (`SquadShapeButton`, a screen control on `UiScreens.SquadCells`), moves the squad to the next shape on a click:
+Line, Box, Circle, Wedge, Column, then Line again. A drag lays out the shape of the squad most of the selected characters are in (the lower
+squad id on a tie); a new squad is a Line. `FormationShapes` lays them out:
+
+- **Line**: the layout above.
+- **Box**: the drag is the front edge; at most the square root of the count stand in front (fewer when the drag is too short for them), and
+  the ranks behind are as far apart as the characters in a rank, so the block is about as deep as it is wide.
+- **Circle**: a ring about the drag's middle, the drag its diameter, each character facing out of it. The ring grows past the drag when the
+  bodies need more room, and stops growing where the gaps between them would pass a line's widest (32). The characters keep their order
+  around the squad, so paths do not cross.
+- **Wedge**: the character nearest the front stands at the drag's middle, the point; the rest run back down two arms at 45° on either side,
+  each on its own side's arm, nearest the point first, the longer arm ending level with the drag's end (gaps at most 32). All face the front.
+- **Column**: two files for up to 6 characters, three for more, centred on the drag's middle and running back, with half a person's width
+  (4) between bodies and between ranks whatever the drag's length. The drag sets only where and which way it faces.
+
+The choice is the world's (`SquadShapesSystem`, a mod system): the button queues `SetSquadShape`, applied at once while paused
+(`IPausedCommand`). The save keeps each squad's shape under its members' lasting ids, and a load gives it to the squad most of them are in
+now, so it follows a squad across a rename, a reorder and members joining or leaving. The button shows the shape asked for until the world
+holds it.
+
 ## Sizes
 
 A character's body radius (`CharacterSize`) is its race's `pathfind footprint radius` (a Greenlander's 4, what the engine's paths and bodies keep
@@ -36,7 +59,7 @@ one.
 
 ## Facing
 
-The way the formation faces follows the drag across the screen, not where the squad stands, so the same drag turns them around: dragged left to
+The way the formation faces (a circle's front; its characters face out) follows the drag across the screen, not where the squad stands, so the same drag turns them around: dragged left to
 right it faces away from the camera, right to left toward it. In general it faces the drag's screen direction turned a quarter
 counterclockwise (dragged up the screen it faces left), taken as the dragged line's normal whose screen image points that way
 (`FormationDrag.Facing`).
@@ -44,14 +67,14 @@ counterclockwise (dragged up the screen it faces left), taken as the dragged lin
 ## Preview
 
 While the drag is held, each character's place is marked in the world (`FormationMarkers`) by the green standing figure Build mode shows at a
-building's usage nodes (`nodemarker.mesh`), turned the way the character will face and scaled by its body radius over a person's 4. After the order the figures shrink away over a second. A figure stands at the dragged line's
+building's usage nodes (`nodemarker.mesh`), turned the way the character will face (out of a circle) and scaled by its body radius over a person's 4. After the order the figures shrink away over a second. A figure stands at the dragged line's
 height, lifted onto the terrain where the line runs under it; the order itself takes the ground's.
 
 ## Orders
 
 One move order holds every character with its own point (`MoveOrder.Points`), so the group keeps one speed group as after a right click.
-On a game without `MoveOrder.Points` each character gets an order of its own and walks at its own pace. Each character turns to face the front
-when it arrives (`MoveOrder.Facings`); on a game without it, it keeps the way it walked in, as after any move.
+On a game without `MoveOrder.Points` each character gets an order of its own and walks at its own pace. Each character turns to its place's facing
+when it arrives (`MoveOrder.Facings`: the front, out of a circle); on a game without it, it keeps the way it walked in, as after any move.
 
 ## Engine hooks
 

@@ -83,23 +83,31 @@ public sealed class FormationLayout
         var (along, length) = Direction(from, to);
         var back = BackOf(along, (from + to) / 2, rear);
         int[] ranks = RankSizes(radii.Count, Columns(length, radii));
-        return Lay(from, to, along, back, length, ranks, [.. radii]);
+        return Lay(from, to, along, back, length, ranks, [.. radii], RankRule.Line);
     }
 
     /// <summary>
     /// The layout of characters standing at <paramref name="positions"/> with body <paramref name="radii"/>: the places are in the characters'
     /// order (place i is character i's), each rank filled by the characters nearest the front, keeping their order along it (<see cref="Assign"/>).
     /// </summary>
-    public static FormationLayout Arrange(Vector2 from, Vector2 to, IReadOnlyList<Vector2> positions, IReadOnlyList<float> radii, Vector2 rear)
+    public static FormationLayout Arrange(Vector2 from, Vector2 to, IReadOnlyList<Vector2> positions, IReadOnlyList<float> radii, Vector2 rear) =>
+        Arrange(from, to, positions, radii, rear, RankRule.Line);
+
+    /// <summary>
+    /// <see cref="Arrange(Vector2, Vector2, IReadOnlyList{Vector2}, IReadOnlyList{float}, Vector2)"/> with the ranks shaped by
+    /// <paramref name="rule"/>: a line's, a box's or a column's (<see cref="FormationShapes"/>).
+    /// </summary>
+    public static FormationLayout Arrange(Vector2 from, Vector2 to, IReadOnlyList<Vector2> positions, IReadOnlyList<float> radii, Vector2 rear,
+        RankRule rule)
     {
         if (positions.Count != radii.Count) throw new ArgumentException("One radius per position.", nameof(radii));
         if (radii.Count < 1) throw new ArgumentException("At least one body.", nameof(radii));
 
         var (along, length) = Direction(from, to);
         var back = BackOf(along, (from + to) / 2, rear);
-        int[] ranks = RankSizes(radii.Count, Columns(length, radii));
+        int[] ranks = RankSizes(radii.Count, rule.Columns(Columns(length, radii), radii.Count));
         int[] order = Order(positions, ranks, along, back);
-        var slots = Lay(from, to, along, back, length, ranks, [.. order.Select(i => radii[i])]);
+        var slots = Lay(from, to, along, back, length, ranks, [.. order.Select(i => radii[i])], rule);
 
         var places = new Vector2[order.Length];
         var placed = new float[order.Length];
@@ -109,13 +117,14 @@ public sealed class FormationLayout
     }
 
     /// <summary>
-    /// Lays the ranks: bodies of <paramref name="radii"/> (place order) side by side with the gap the front rank's drag leaves, each rank centred on
-    /// the drag's middle, and each rank behind the one before by the two ranks' largest radii and the gap (at most <see cref="MaxRankGap"/>'s).
+    /// Lays the ranks: bodies of <paramref name="radii"/> (place order) side by side with the gap the front rank's drag leaves (or the rule's own),
+    /// each rank centred on the drag's middle, and each rank behind the one before by the two ranks' largest radii and the gap (at most
+    /// <see cref="MaxRankGap"/>'s, unless the rule keeps the ranks as far apart as the bodies in them).
     /// </summary>
-    static FormationLayout Lay(Vector2 from, Vector2 to, Vector2 along, Vector2 back, float length, int[] ranks, float[] radii)
+    static FormationLayout Lay(Vector2 from, Vector2 to, Vector2 along, Vector2 back, float length, int[] ranks, float[] radii, RankRule rule)
     {
-        float gap = Gap(length, radii.AsSpan(0, ranks[0]));
-        float rankGap = Math.Min(gap, MaxRankGap - MinSpacing);
+        float gap = rule.Gap ?? Gap(length, radii.AsSpan(0, ranks[0]));
+        float rankGap = rule.SquareRanks ? gap : Math.Min(gap, MaxRankGap - MinSpacing);
         var centre = (from + to) / 2;
 
         var places = new Vector2[radii.Length];
@@ -257,4 +266,29 @@ public sealed class FormationLayout
     }
 
     #endregion
+}
+
+/// <summary>
+/// How a ranked formation (<see cref="FormationLayout.Arrange(Vector2, Vector2, IReadOnlyList{Vector2}, IReadOnlyList{float}, Vector2, RankRule)"/>)
+/// sizes its ranks: <paramref name="MostColumns"/> caps the front rank (0: as many as fit on the drag), <paramref name="SquareColumns"/> caps it at
+/// the square root of the count (a box), <paramref name="Gap"/> fixes the gap between bodies (null: the drag's length shares it out) and
+/// <paramref name="SquareRanks"/> keeps the ranks as far apart as the bodies in a rank.
+/// </summary>
+public sealed record RankRule(int MostColumns = 0, bool SquareColumns = false, float? Gap = null, bool SquareRanks = false)
+{
+    /// <summary>
+    /// A line: as many in front as fit on the drag, the rest in ranks close behind.
+    /// </summary>
+    public static RankRule Line { get; } = new();
+
+    /// <summary>
+    /// The front rank's size for <paramref name="count"/> characters when <paramref name="fit"/> fit on the drag.
+    /// </summary>
+    public int Columns(int fit, int count)
+    {
+        int columns = fit;
+        if (SquareColumns) columns = Math.Min(columns, (int)MathF.Ceiling(MathF.Sqrt(count)));
+        if (MostColumns > 0) columns = MostColumns;
+        return Math.Clamp(columns, 1, count);
+    }
 }

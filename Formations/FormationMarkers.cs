@@ -38,9 +38,9 @@ public sealed class FormationMarkers
     /// </summary>
     float[] _scales = [];
     /// <summary>
-    /// The unit direction (X, Z) the formation faces.
+    /// The unit direction (X, Z) each place faces.
     /// </summary>
-    Vector2 _facing;
+    Vector2[] _facings = [];
     /// <summary>
     /// The markers' size, 1 while held, falling to 0 after the order.
     /// </summary>
@@ -57,11 +57,13 @@ public sealed class FormationMarkers
 
     /// <summary>
     /// Shows a marker at each of <paramref name="places"/> (on the ground) facing <paramref name="facing"/>, at full size (the drag is held), each
-    /// sized to the body radius at its place (<paramref name="radii"/>; a person's when not given).
+    /// sized to the body radius at its place (<paramref name="radii"/>; a person's when not given) and turned its own way when
+    /// <paramref name="facings"/> gives one (a circle's face out).
     /// </summary>
-    public void Show(IReadOnlyList<Vector3> places, Vector2 facing, IReadOnlyList<float>? radii = null)
+    public void Show(IReadOnlyList<Vector3> places, Vector2 facing, IReadOnlyList<float>? radii = null, IReadOnlyList<Vector2>? facings = null)
     {
-        (_places, _facing, _strength, _fading) = ([.. places], facing, 1, false);
+        (_places, _strength, _fading) = ([.. places], 1, false);
+        _facings = [.. places.Select((_, i) => facings is { } f && i < f.Count ? f[i] : facing)];
         _scales = [.. places.Select((_, i) => ScaleOf(radii, i))];
     }
 
@@ -73,7 +75,7 @@ public sealed class FormationMarkers
     /// <summary>
     /// Hides the markers at once (a plain click, a cancelled drag).
     /// </summary>
-    public void Clear() => (_places, _scales, _strength) = ([], [], 0);
+    public void Clear() => (_places, _scales, _facings, _strength) = ([], [], [], 0);
 
     /// <summary>
     /// A frame of <paramref name="seconds"/>: shrinks the markers while fading.
@@ -92,18 +94,23 @@ public sealed class FormationMarkers
     public void Draw(ModMeshes meshes)
     {
         if (!Shown) return;
-        meshes.Draw(Key, Meshes(_places, _facing, _strength, _scales), Tint);
+        meshes.Draw(Key, Meshes(_places, _facings, _strength, _scales), Tint);
     }
 
     /// <summary>
     /// The figure of every place in <paramref name="places"/>, facing <paramref name="facing"/>, at <paramref name="size"/> of full, each also
     /// scaled by its entry of <paramref name="scales"/> (1 when not given): a beast's figure as wide as its body.
     /// </summary>
-    public static IReadOnlyList<ModMesh> Meshes(IReadOnlyList<Vector3> places, Vector2 facing, float size, IReadOnlyList<float>? scales = null)
-    {
-        var turn = Turn(facing);
-        return [.. places.Select((p, i) => new ModMesh(FigureMesh, Figure(size * Scale(scales, i), turn, p)))];
-    }
+    public static IReadOnlyList<ModMesh> Meshes(IReadOnlyList<Vector3> places, Vector2 facing, float size, IReadOnlyList<float>? scales = null) =>
+        Meshes(places, [.. places.Select(_ => facing)], size, scales);
+
+    /// <summary>
+    /// <see cref="Meshes(IReadOnlyList{Vector3}, Vector2, float, IReadOnlyList{float}?)"/> with each place facing its entry of
+    /// <paramref name="facings"/>.
+    /// </summary>
+    public static IReadOnlyList<ModMesh> Meshes(IReadOnlyList<Vector3> places, IReadOnlyList<Vector2> facings, float size,
+        IReadOnlyList<float>? scales = null) =>
+        [.. places.Select((p, i) => new ModMesh(FigureMesh, Figure(size * Scale(scales, i), Turn(facings[i]), p)))];
 
     /// <summary>
     /// One figure's placement: scaled by <paramref name="size"/>, turned, then moved to <paramref name="place"/>.
