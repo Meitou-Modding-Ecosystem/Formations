@@ -92,4 +92,15 @@ public sealed class FormationDragTests
         Assert.Equal(FormationStepKind.None, drag.Update(false, new(0, 0), _ => null, Standing).Kind);
         Assert.False(drag.Active);
     }
+
+    [Fact]
+    public void The_formation_faces_away_from_the_side_the_squad_comes_from()
+    {
+        var drag = new FormationDrag();
+        drag.Press(new(0, 0), false, Pair);
+
+        var preview = drag.Update(true, new(40, 0), Ground, Standing);
+
+        Assert.Equal(new Vector2(0, -1), preview.Facing);
+    }
 }

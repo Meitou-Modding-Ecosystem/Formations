@@ -494,6 +494,8 @@ meitou.user.json
 
 # Never commit original Kenshi assets. Point at the user's install instead.
 *.mod
+# Formations' own data mod: no records, only the header's description (the usage the Mods page shows).
+!/Formations/Formations.mod
 *.base
 *.mesh
 *.skeleton
