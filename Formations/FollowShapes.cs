@@ -82,18 +82,54 @@ public sealed class FollowShapes
     public void Reset() => _sent.Clear();
 
     /// <summary>
-    /// The squad's living members with their body radii, the leader first; null without a living leader.
+    /// The squad's living members with their body radii, the one the others follow first (<see cref="Head"/>); null without a living leader.
     /// </summary>
     static List<(CharacterId Id, float Radius)>? Members(World world, Squad squad)
     {
         var table = world.Characters;
         if (squad.Leader.IsNone || !table.IsAlive(squad.Leader)) return null;
 
-        var members = new List<(CharacterId, float)> { (squad.Leader, RadiusOf(world, squad.Leader)) };
-        foreach (var m in squad.Members)
-            if (m != squad.Leader && table.IsAlive(m)) members.Add((m, RadiusOf(world, m)));
+        var living = squad.Members.Where(table.IsAlive).ToList();
+        if (!living.Contains(squad.Leader)) living.Insert(0, squad.Leader);
+        var head = Head(squad.Leader, [.. living.Select(m => (m, Follows(world, m)))]);
+
+        var members = new List<(CharacterId, float)> { (head, RadiusOf(world, head)) };
+        foreach (var m in living)
+            if (m != head) members.Add((m, RadiusOf(world, m)));
         return members;
     }
+
+    /// <summary>
+    /// The squad mate the members' places are laid around: the one most of them are told to follow (the leader's choice, then squad order, on a
+    /// tie), else the leader. The engine aims each follower at the character it follows plus its place, so the places must be measured from that
+    /// character; the engine's own formation head (the leader, or the mate the leader follows) is the same whenever the leader follows too. A
+    /// layout measured from the leader while everyone follows another mate left that mate's place empty and the leader outside the shape.
+    /// <paramref name="members"/> are the living members in squad order with the mate each follows (none: not following a mate).
+    /// </summary>
+    public static CharacterId Head(CharacterId leader, IReadOnlyList<(CharacterId Id, CharacterId Follows)> members)
+    {
+        var inSquad = members.Select(m => m.Id).ToHashSet();
+        var followed = members
+            .Where(m => !m.Follows.IsNone && m.Follows != m.Id && inSquad.Contains(m.Follows))
+            .GroupBy(m => m.Follows)
+            .Select(g => (Id: g.Key, Count: g.Count()))
+            .ToList();
+        if (followed.Count == 0) return leader;
+
+        int most = followed.Max(f => f.Count);
+        var leaderFollows = members.FirstOrDefault(m => m.Id == leader).Follows;
+        var tied = followed.Where(f => f.Count == most).Select(f => f.Id).ToList();
+        if (tied.Contains(leaderFollows)) return leaderFollows;
+        return members.Select(m => m.Id).First(tied.Contains);
+    }
+
+    /// <summary>
+    /// The mate a character is following now (its task is Follow), else none.
+    /// </summary>
+    static CharacterId Follows(World world, CharacterId id) =>
+        world.Characters.TryResolveNext(id, out int slot) && world.Characters.Next[slot].Task == (byte)Meitou.Simulation.Movement.CharacterTask.Follow
+            ? world.Characters.Cold(slot)!.FollowOrder
+            : CharacterId.None;
 
     /// <summary>
     /// A character's body radius: its race's footprint times its size (<see cref="CharacterSize.Radius"/>).

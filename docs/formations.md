@@ -94,6 +94,11 @@ the leader, Y across), turned with the leader's heading as the game's own format
 the leader, the living members or their sizes change, and cleared when the shape goes back to a line, so a line squad follows as the game's
 Formation setting has it. Not saved: they are sent again after a load.
 
+The stations are measured from the squad mate the members follow (`FollowShapes.Head`): the one most of them are told to follow (the
+leader's choice, then squad order, on a tie), else the leader. The engine aims each follower at the character it follows plus its station, so a
+layout measured from the leader while everyone follows another mate left that mate's place empty and the leader outside the shape (it kept a
+station of the game's own formation). Whoever is followed stands at the origin and the leader takes a place like any member.
+
 ## Engine hooks
 
 The mod uses four engine calls, found by reflection (`EngineHooks`), so it loads on any Meitou from its floor:
