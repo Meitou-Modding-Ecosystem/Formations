@@ -494,6 +494,7 @@ meitou.user.json
 
 # Never commit original Kenshi assets. Point at the user's install instead.
 *.mod
+!Formations/Formations.mod
 *.base
 *.mesh
 *.skeleton

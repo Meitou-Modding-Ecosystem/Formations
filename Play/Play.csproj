@@ -102,6 +102,8 @@
       <_PlayModOutput Include="@(PlayMod->'%(RootDir)%(Directory)bin/$(PlayConfiguration)/$(TargetFramework)/%(ModName)')" />
       <_PlayModOutput Include="@(PlayFrameworkProject->'%(RootDir)%(Directory)bin/$(PlayConfiguration)/$(TargetFramework)/%(ModName)')" />
       <PlayModFile Include="@(_PlayModOutput->'%(Identity).dll');@(_PlayModOutput->'%(Identity).pdb');@(_PlayModOutput->'%(RootDir)%(Directory)meitou.json')" />
+      <_PlayOwnDataMod Include="@(_PlayModOutput->'%(Identity).mod')" />
+      <PlayModFile Include="@(_PlayOwnDataMod)" Condition="Exists('%(Identity)')" />
     </ItemGroup>
   </Target>
 

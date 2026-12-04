@@ -4,6 +4,9 @@ With two or more characters selected, hold the right mouse button on the ground 
 formation, and the squad walks to stand along it. A longer drag spaces them further apart. A plain right click is still the game's move, and Shift
 queues the formation after the orders in hand as it queues a move.
 
+A short form of this is the description of `Formations.mod` (no records), which the game's Mods page shows for the selected mod; change both
+together (`DataModTests`).
+
 ## Dragging
 
 - The mod takes a right press on the open ground (not on a character, building, item or furniture) when at least 2 characters are selected
@@ -48,5 +51,7 @@ The mod needs three engine calls, found by reflection (`EngineHooks`), so it loa
 | `ModFrame.MovePoint(Vector2)` | the ground under the press and the pointer | formations are off; the right click is the game's |
 | `MoveOrder.Points` | one order for the whole formation | one order per character |
 
-They came in with upstream PR 1965 and are in Meitou from v0.26.3-nightly.20261204. The log says
+They came in with upstream PR 1965 and are in Meitou from v0.26.3-nightly.20261204. In those builds `Held` reads the right button as up
+during a drag (the interface took the press), so every drag ends at once as the plain move to the press point. MeitouClientSandbox PR 188
+fixes it; until a Meitou with that fix runs, the drag does nothing visible. The log says
 `no right-drag hooks` when the running game lacks them.

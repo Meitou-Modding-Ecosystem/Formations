@@ -18,6 +18,8 @@
 
   <ItemGroup>
     <None Include="meitou.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The data mod the game loads the code through: no records, its description the usage the Mods page shows (docs/formations.md). -->
+    <None Include="Formations.mod" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
