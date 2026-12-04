@@ -4,6 +4,9 @@ With two or more characters selected, hold the right mouse button on the ground 
 formation, and the squad walks to stand along it. A longer drag spaces them further apart. A plain right click is still the game's move, and Shift
 queues the formation after the orders in hand as it queues a move.
 
+The Mods page shows how to use it: the description in the header of `Formations/Formations.mod`, a data mod with no records. The text lives in
+`Formations/description.txt`; after changing it run `python tools/write-mod-header.py` (`ManifestTests` fails while the two differ).
+
 ## Dragging
 
 - The mod takes a right press on the open ground (not on a character, building, item or furniture) when at least 2 characters are selected
