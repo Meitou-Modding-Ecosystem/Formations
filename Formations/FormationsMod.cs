@@ -41,6 +41,10 @@ public sealed class FormationsMod : IMod
     /// The world the drag began in (a load drops it).
     /// </summary>
     int _world;
+    /// <summary>
+    /// Whether the left button was held last frame (a press while the interface is hidden cancels the drag too).
+    /// </summary>
+    bool _leftHeld;
 
     public void Initialize(ModContext context)
     {
@@ -55,6 +59,7 @@ public sealed class FormationsMod : IMod
         if (_hooks.Points is null) context.Log("no MoveOrder.Points: each character gets an order of its own");
         if (_hooks.Facings is null) context.Log("no MoveOrder.Facings: the characters keep the way they walked");
         context.AddSystem("squad-shapes", _ => new SquadShapesSystem(_shapes), Meitou.Simulation.SystemAnchor.End);
+        context.AddUi(new DragCancel(() => _drag.Active, CancelDrag));
         context.AddUi(new SquadShapeButton(_shapes, () => context.Tick, context.Enqueue, SquadShapeButton.FindAtlas(context.Folder)));
         context.AddWorldPress(Press);
         context.AddFrame(Frame);
@@ -78,6 +83,9 @@ public sealed class FormationsMod : IMod
             _drag.Cancel();
             _markers.Clear();
         }
+        bool left = _hooks.Held!(frame, MouseButton.Left);
+        if (_drag.Active && left && !_leftHeld) CancelDrag();
+        _leftHeld = left;
         if (_drag.Active)
         {
             var shown = frame.Snapshot.Characters;
@@ -88,6 +96,15 @@ public sealed class FormationsMod : IMod
         }
 
         _markers.Draw(_context.Meshes);
+    }
+
+    /// <summary>
+    /// A left press during a drag (<see cref="DragCancel"/>): drops it and its preview, giving no order and keeping no spacing.
+    /// </summary>
+    void CancelDrag()
+    {
+        _drag.Cancel();
+        _markers.Clear();
     }
 
     /// <summary>

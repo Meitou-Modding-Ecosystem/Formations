@@ -45,6 +45,39 @@ public sealed class FormationDragTests
     }
 
     [Fact]
+    public void A_cancelled_drag_gives_nothing_on_the_release()
+    {
+        var drag = new FormationDrag();
+        drag.Press(new(0, 0), false, Pair);
+        drag.Update(true, new(40, 0), Ground, Standing);
+
+        drag.Cancel();
+
+        Assert.False(drag.Active);
+        Assert.Equal(FormationStepKind.None, drag.Update(false, new(40, 0), Ground, Standing).Kind);   // no order, no spacing
+    }
+
+    [Fact]
+    public void While_a_drag_is_held_a_left_press_anywhere_is_the_cancel_and_otherwise_passes_through()
+    {
+        bool dragging = true;
+        int cancelled = 0;
+        var cancel = new DragCancel(() => dragging, () => cancelled++);
+
+        var cover = cancel.Node();
+        Assert.Equal(DragCancel.Cover, cover.Id);
+        Assert.True(cover.Pickable);                                     // the press is the mod's: the selection stays
+        Assert.Equal(Meitou.Game.Ui.UiPlacement.Fill, cover.Placement);
+        Assert.Equal(Meitou.Game.Ui.UiOverlayLayer.Popup, cover.Layer);  // over the windows too
+        Assert.Equal("cancel-drag", cover.Action);
+
+        dragging = false;
+        var off = cancel.Node();
+        Assert.False(off.Pickable);
+        Assert.Equal("", off.Action);
+    }
+
+    [Fact]
     public void Holding_still_shows_nothing_until_the_pointer_moves_past_the_threshold()
     {
         var drag = new FormationDrag();
