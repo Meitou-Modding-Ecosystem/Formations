@@ -9,8 +9,9 @@ namespace Formations;
 /// <summary>
 /// The engine calls the mod needs that not every Meitou build has (docs/formations.md "Engine hooks"), found by reflection so the mod loads on
 /// any game from its floor: <c>ModFrame.Held(MouseButton)</c> and <c>ModFrame.MovePoint(Vector2)</c> to follow a right drag, and
-/// <c>MoveOrder.Points</c> to give the whole formation in one order. Without the first two the mod takes no press and the right click is the
-/// game's own; without the third each character gets an order of its own.
+/// <c>MoveOrder.Points</c> to give the whole formation in one order, <c>MoveOrder.Facings</c> to turn the characters to its front on arrival.
+/// Without the first two the mod takes no press and the right click is the game's own; without the third each character gets an order of its
+/// own; without the fourth the characters keep the way they walked.
 /// </summary>
 public sealed class EngineHooks
 {
@@ -26,6 +27,10 @@ public sealed class EngineHooks
     /// The move order's per-character points; null without the hook.
     /// </summary>
     public PropertyInfo? Points { get; }
+    /// <summary>
+    /// The move order's per-character facings on arrival; null without the hook.
+    /// </summary>
+    public PropertyInfo? Facings { get; }
 
     /// <summary>
     /// Whether the mod can follow a drag (both frame reads are there).
@@ -40,6 +45,7 @@ public sealed class EngineHooks
         Held = Bind<Func<ModFrame, MouseButton, bool>>(frame, "Held", typeof(MouseButton), typeof(bool));
         MovePoint = Bind<Func<ModFrame, Vector2, Vector3?>>(frame, "MovePoint", typeof(Vector2), typeof(Vector3?));
         Points = PointsOf(order);
+        Facings = FacingsOf(order);
     }
 
     /// <summary>
@@ -52,6 +58,12 @@ public sealed class EngineHooks
     /// </summary>
     public static PropertyInfo? PointsOf(Type order) =>
         order.GetProperty("Points", typeof(IReadOnlyDictionary<CharacterId, Vector3>)) is { CanWrite: true } p ? p : null;
+
+    /// <summary>
+    /// The settable per-character facings property of a move order type, null when it has none.
+    /// </summary>
+    public static PropertyInfo? FacingsOf(Type order) =>
+        order.GetProperty("Facings", typeof(IReadOnlyDictionary<CharacterId, float>)) is { CanWrite: true } p ? p : null;
 
     /// <summary>
     /// The public instance method <paramref name="name"/>(<paramref name="parameter"/>) of <paramref name="type"/> returning

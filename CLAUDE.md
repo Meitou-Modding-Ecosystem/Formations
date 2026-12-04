@@ -73,3 +73,5 @@ A `needs-release` label means the merged change only reaches players after promo
   records (`Formations.mod` ships empty). No frameworks: `engine` follows the newest upstream tag (`engine-update.yml`).
 - The drag needs `ModFrame.Held`, `ModFrame.MovePoint` and `MoveOrder.Points` (upstream PR 1965, Meitou v0.26.3-nightly.20261204), found by
   reflection in `Formations/EngineHooks.cs`; on a game without them the mod registers nothing (no `Points`: one order per character).
+- Characters turn to the front on arrival through `MoveOrder.Facings` (MeitouClientSandbox fork, not yet upstream), also found by reflection;
+  without it they keep the way they walked in.

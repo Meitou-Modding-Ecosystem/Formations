@@ -3,7 +3,7 @@ using System.Numerics;
 namespace Formations.Tests;
 
 /// <summary>
-/// The markers of the places (docs/formations.md "Preview"): a pin standing on each place and an arrow from it toward the front.
+/// The markers of the places (docs/formations.md "Preview"): a green standing figure on each place, turned toward the front.
 /// </summary>
 public sealed class FormationMarkersTests
 {
@@ -12,41 +12,39 @@ public sealed class FormationMarkersTests
     /// </summary>
     static Vector3 At(Matrix4x4 transform, Vector3 local) => Vector3.Transform(local, transform);
 
+    /// <summary>
+    /// The figure faces its own -X (a character at a usage node faces the node's yaw - 90°): turned, that front points the way the formation faces.
+    /// </summary>
     [Theory]
     [InlineData(1, 0)]
     [InlineData(0, 1)]
     [InlineData(-1, 0)]
     [InlineData(0, -1)]
     [InlineData(0.6, -0.8)]
-    public void The_arrow_tip_points_the_way_the_formation_faces(double x, double z)
+    public void The_figure_front_points_the_way_the_formation_faces(double x, double z)
     {
         var facing = new Vector2((float)x, (float)z);
 
-        var tip = Vector3.Transform(-Vector3.UnitX, FormationMarkers.Turn(facing));
+        var front = Vector3.Transform(-Vector3.UnitX, FormationMarkers.Turn(facing));
 
-        Assert.Equal(facing.X, tip.X, 4);
-        Assert.Equal(0, tip.Y, 4);
-        Assert.Equal(facing.Y, tip.Z, 4);
+        Assert.Equal(facing.X, front.X, 4);
+        Assert.Equal(0, front.Y, 4);
+        Assert.Equal(facing.Y, front.Z, 4);
     }
 
     [Fact]
-    public void Each_place_gets_a_pin_on_it_and_an_arrow_from_it_toward_the_front()
+    public void Each_place_gets_a_figure_standing_on_it_turned_to_the_front()
     {
         var place = new Vector3(100, 20, -50);
 
         var meshes = FormationMarkers.Meshes([place, place + new Vector3(10, 0, 0)], new Vector2(0, -1), 1);
 
-        Assert.Equal(4, meshes.Count);
-        Assert.Equal(FormationMarkers.PinMesh, meshes[0].Mesh);
+        Assert.Equal(2, meshes.Count);
+        Assert.All(meshes, m => Assert.Equal(FormationMarkers.FigureMesh, m.Mesh));
         Assert.Equal(place, At(meshes[0].Transform, Vector3.Zero));
-        Assert.Equal(place.Y + 1.56f * FormationMarkers.PinScale, At(meshes[0].Transform, new(0, 1.56f, 0)).Y, 3);
-
-        Assert.Equal(FormationMarkers.ArrowMesh, meshes[1].Mesh);
-        var tail = At(meshes[1].Transform, Vector3.Zero);
-        var tip = At(meshes[1].Transform, new(-10, 0, 0));
-        Assert.Equal(place + new Vector3(0, FormationMarkers.ArrowLift, 0), tail);
-        Assert.Equal(tail.X, tip.X, 3);
-        Assert.Equal(tail.Z - 10 * FormationMarkers.ArrowLength, tip.Z, 3);
+        var front = At(meshes[0].Transform, -Vector3.UnitX) - place;
+        Assert.Equal(0, front.X, 3);
+        Assert.Equal(-1, front.Z, 3);
     }
 
     [Fact]

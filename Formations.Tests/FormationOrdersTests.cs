@@ -21,6 +21,8 @@ public sealed class FormationOrdersTests
     sealed class OrderWithPoints
     {
         public IReadOnlyDictionary<CharacterId, Vector3>? Points { get; init; }
+
+        public IReadOnlyDictionary<CharacterId, float>? Facings { get; init; }
     }
 
     /// <summary>
@@ -51,6 +53,32 @@ public sealed class FormationOrdersTests
         Assert.Null(EngineHooks.Method(typeof(FrameWithHooks), "Held", typeof(Key), typeof(bool)));
         Assert.NotNull(EngineHooks.PointsOf(typeof(OrderWithPoints)));
         Assert.Null(EngineHooks.PointsOf(typeof(FrameWithHooks)));
+        Assert.NotNull(EngineHooks.FacingsOf(typeof(OrderWithPoints)));
+        Assert.Null(EngineHooks.FacingsOf(typeof(FrameWithHooks)));
+    }
+
+    [Theory]
+    [InlineData(0, 1, 0)]
+    [InlineData(1, 0, Math.PI / 2)]
+    [InlineData(0, -1, Math.PI)]
+    [InlineData(-1, 0, -Math.PI / 2)]
+    public void A_direction_on_the_ground_is_the_characters_yaw(float x, float z, double yaw)
+    {
+        Assert.Equal(0, Math.IEEERemainder(FormationOrders.Yaw(new Vector2(x, z)) - yaw, Math.Tau), 4);
+    }
+
+    [Fact]
+    public void With_the_facings_hook_every_character_turns_to_the_formations_front()
+    {
+        if (EngineHooks.FacingsOf(typeof(MoveOrder)) is not { } facings) return;   // the pinned engine predates MoveOrder.Facings
+
+        var orders = FormationOrders.Of(Step with { Facing = Vector2.UnitX }, 7, EngineHooks.PointsOf(typeof(MoveOrder)), facings);
+
+        foreach (var order in orders)
+        {
+            var given = (IReadOnlyDictionary<CharacterId, float>)facings.GetValue(order)!;
+            Assert.All(order.Characters, id => Assert.Equal(MathF.PI / 2, given[id], 4));
+        }
     }
 
     [Fact]

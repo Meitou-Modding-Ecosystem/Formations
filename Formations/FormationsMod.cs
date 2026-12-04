@@ -49,6 +49,7 @@ public sealed class FormationsMod : IMod
         }
 
         if (_hooks.Points is null) context.Log("no MoveOrder.Points: each character gets an order of its own");
+        if (_hooks.Facings is null) context.Log("no MoveOrder.Facings: the characters keep the way they walked");
         context.AddWorldPress(Press);
         context.AddFrame(Frame);
     }
@@ -98,7 +99,7 @@ public sealed class FormationsMod : IMod
             case FormationStepKind.Formation:
                 _markers.Show([.. step.Places.Select(p => OnGround(p.Place))], step.Facing);
                 _markers.Fade();
-                foreach (var order in FormationOrders.Of(step, frame.Tick, _hooks.Points)) _context.Enqueue(order);
+                foreach (var order in FormationOrders.Of(step, frame.Tick, _hooks.Points, _hooks.Facings)) _context.Enqueue(order);
                 break;
         }
     }
