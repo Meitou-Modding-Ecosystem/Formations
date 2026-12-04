@@ -70,6 +70,11 @@ public sealed record SetSquadShape(int Squad, FormationShape Shape) : SimCommand
 public sealed class SquadShapesSystem(SquadShapes store) : IPausedCommandHandler, IWorldReady, IModSaveData
 {
     /// <summary>
+    /// Keeps the shaped squads' followers at their places (<see cref="FollowShapes"/>).
+    /// </summary>
+    readonly FollowShapes _follow = new();
+
+    /// <summary>
     /// The save format's version.
     /// </summary>
     const byte Version = 1;
@@ -90,6 +95,7 @@ public sealed class SquadShapesSystem(SquadShapes store) : IPausedCommandHandler
     public void Ready(World world, bool fromSave)
     {
         _world = world;
+        _follow.Reset();
         Resolve(world);
         Publish();
     }
@@ -114,6 +120,7 @@ public sealed class SquadShapesSystem(SquadShapes store) : IPausedCommandHandler
         }
 
         if (changed) Publish();
+        _follow.Apply(world, _shapes);
     }
 
     public void Write(Stream stream)

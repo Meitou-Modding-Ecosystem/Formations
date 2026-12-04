@@ -7,3 +7,5 @@ Drag left to right and they face away from the camera. Drag right to left and th
 Each squad has its own shape: open the Squads tab and click the Formation drop-down on a squad's box to pick Line, Box, Circle, Wedge or Column. A line puts the front along your drag, a box is a block behind it, a circle rings the middle of the drag with everyone facing out, a wedge points forward from the middle of the drag, and a column runs back two or three wide. Select several squads and drag once: each keeps its own shape and they line up side by side along the drag.
 
 A longer drag spaces them further apart. Big animals like garru, bulls and crabs take room for their size, and their figures are drawn bigger. A drag too short for everyone puts the rest in ranks behind the front. A plain right click is still the normal move, and holding Shift queues the formation after the orders they already have.
+
+A squad set to any shape but Line also keeps that shape while its members follow the squad leader.
