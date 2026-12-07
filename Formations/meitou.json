@@ -1,8 +1,8 @@
 {
   "id": "formations",
-  "version": "0.8.4",
+  "version": "0.8.5",
   "apiVersion": 2,
-  "gameVersion": ">=0.26.3",
+  "gameVersion": ">=0.27.1",
   "assemblies": [
     "Formations.dll"
   ],
