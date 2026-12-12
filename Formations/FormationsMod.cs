@@ -1,4 +1,5 @@
 using System.Numerics;
+using GutenStructure.WhatsNew;
 using Meitou.Game.Host.Input;
 using Meitou.Modding;
 using Meitou.Simulation;
@@ -49,6 +50,7 @@ public sealed class FormationsMod : IMod
     public void Initialize(ModContext context)
     {
         _context = context;
+        WhatsNewWindow.Add(context, context.AddSettings(new FormationsSettings()));
         _hooks = EngineHooks.Find();
         if (!_hooks.CanDrag)
         {

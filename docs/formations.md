@@ -129,3 +129,9 @@ The mod uses four engine calls, found by reflection (`EngineHooks`), so it loads
 The first three came in with upstream PR 1965 and are in Meitou from v0.26.3-nightly.20261204; `MoveOrder.Facings` is in MeitouClientSandbox
 (fork) and reaches players once upstream Meitou releases it. The log says
 `no right-drag hooks` when the running game lacks them.
+
+## What's new
+
+Once a world runs, when the mod is newer than the version the player last saw, the shared What's new window (GutenStructure
+docs/whats-new.md) lists each release since from `Formations/changes.json` (newest first). Its X, Esc or a click outside it closes it and keeps
+the version in the hidden setting `SeenVersion`. Each player-facing version bump adds an entry at the top.
