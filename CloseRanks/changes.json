@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.1.2",
+    "lines": [
+      "Guards loaded from a save count as guards straight away, so their leader keeps their pace after loading."
+    ]
+  },
+  {
     "version": "0.1.1",
     "lines": [
       "Guarded characters now keep their guards' pace when a job walks them, not only on a move order.",
