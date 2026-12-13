@@ -1,0 +1,10 @@
+{
+  "id": "close.ranks",
+  "version": "0.1.0",
+  "apiVersion": 3,
+  "gameVersion": ">=0.27.1",
+  "assemblies": [
+    "CloseRanks.dll"
+  ],
+  "entry": "CloseRanks.CloseRanksMod"
+}

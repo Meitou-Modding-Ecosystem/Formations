@@ -1,8 +1,8 @@
 <Solution>
   <Project Path="Play/Play.csproj" />
-  <Folder Name="/Formations/">
-    <Project Path="Formations/Formations.csproj" />
-    <Project Path="Formations.Tests/Formations.Tests.csproj" />
+  <Folder Name="/CloseRanks/">
+    <Project Path="CloseRanks/CloseRanks.csproj" />
+    <Project Path="CloseRanks.Tests/CloseRanks.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/StructureImport/StructureImport.csproj" />
