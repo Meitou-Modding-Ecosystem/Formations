@@ -2,7 +2,8 @@
   {
     "version": "0.1.2",
     "lines": [
-      "Guards loaded from a save count as guards straight away, so their leader keeps their pace after loading."
+      "Guards loaded from a save count as guards straight away, so their leader keeps their pace after loading.",
+      "A guard far behind now makes the guarded character slow to three quarters of that guard's pace until it catches up."
     ]
   },
   {

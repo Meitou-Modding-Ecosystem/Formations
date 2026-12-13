@@ -37,7 +37,9 @@ their guards' pace** (on by default, shown while the first is on).
 ## Pace
 
 - Whenever a leader is not stopped, whatever moves it (an order, a job, a goal), its walking speed is capped at the lowest top speed of its
-  group's other members who are up and not carried (`CharacterCold.SpeedCaps`, key `close.ranks.pace`). The engine lifts the cap while the leader is in combat.
+  group's other members who are up and not carried (`CharacterCold.SpeedCaps`, key `close.ranks.pace`). A member more than 30 m (300) from
+  the leader counts at less than its top speed, down evenly to 75% of it at 100 m (1000) and beyond, so the leader slows and the member catches
+  up. The engine lifts the cap while the leader is in combat.
 
 ## Save
 
