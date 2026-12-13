@@ -6,7 +6,9 @@
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
-    <RootNamespace>Formations.Tests</RootNamespace>
+    <!-- The What's new window's shared tests (GutenStructure docs/whats-new.md). -->
+    <MeitouWhatsNewTests>true</MeitouWhatsNewTests>
+    <RootNamespace>CloseRanks.Tests</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
@@ -21,7 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="$(MeitouEngineDir)src/Meitou.Game/Meitou.Game.csproj" />
-    <ProjectReference Include="../Formations/Formations.csproj" />
+    <ProjectReference Include="../CloseRanks/CloseRanks.csproj" />
   </ItemGroup>
 
 </Project>
