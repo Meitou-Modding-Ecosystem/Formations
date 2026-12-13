@@ -145,6 +145,7 @@ public class CloseRanksSystemTests
 
         Assert.Contains(leader.Slot, rig.System.Stopped);
         Assert.NotEqual(0UL, before);
+        Assert.False(rig.Cold(leader).LastingId.IsNone);
 
         rig.Fight(guard, false);
         rig.Run(Quiet);
@@ -163,5 +164,20 @@ public class CloseRanksSystemTests
         rig.Run(2);
 
         Assert.Empty(rig.System.Stopped);
+    }
+
+    [Fact]
+    public void A_leader_walking_for_a_job_is_capped_at_its_guards_pace_too()
+    {
+        var caps = new Dictionary<CharacterCold, float?>();
+        using var rig = new Rig(new EngineHooks { SpeedCaps = (cold, _, speed) => caps[cold] = speed });
+        var leader = rig.Put();
+        var guard = rig.Put(1010, maxSpeed: 12);
+        rig.Guard(guard, leader);
+
+        rig.Run(2);
+
+        Assert.Empty(rig.Cold(leader).OrderQueue);
+        Assert.Equal(12f, caps[rig.Cold(leader)]);
     }
 }

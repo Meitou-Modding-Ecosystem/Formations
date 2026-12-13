@@ -34,12 +34,13 @@ their guards' pace** (on by default, shown while the first is on).
 
 ## Pace
 
-- While a leader has a move order, its walking speed is capped at the lowest top speed of its group's other members who are up and not carried
-  (`CharacterCold.SpeedCaps`, key `close.ranks.pace`). The engine lifts the cap while the leader is in combat.
+- Whenever a leader is not stopped, whatever moves it (an order, a job, a goal), its walking speed is capped at the lowest top speed of its
+  group's other members who are up and not carried (`CharacterCold.SpeedCaps`, key `close.ranks.pace`). The engine lifts the cap while the leader is in combat.
 
 ## Save
 
-- Stops (with their move points) and exempt orders are saved by the leader's lasting id; exempt orders are matched again by their move point.
+- Stops (with their move points) and exempt orders are saved by the leader's lasting id, given when the stop or exemption starts (a save may not
+  give ids); exempt orders are matched again by their move point.
 
 ## Engine
 
