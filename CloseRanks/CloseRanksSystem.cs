@@ -3,6 +3,7 @@ using Meitou.Data.Gameplay.Ai;
 using Meitou.Modding;
 using Meitou.Simulation;
 using Meitou.Simulation.Combat;
+using Meitou.Simulation.Movement;
 using Meitou.Simulation.Player;
 
 namespace CloseRanks;
@@ -92,7 +93,7 @@ public sealed class CloseRanksSystem(CloseRanksSettings settings, EngineHooks ho
         }
 
         var groups = BodyguardGroups.Of(world);
-        var leaders = Leaders(groups);
+        var leaders = Leaders(world, groups);
         DropLost(world, leaders);
 
         foreach (var (leader, group) in leaders) Step(world, leader, group, Fighting(world, group));
@@ -186,7 +187,7 @@ public sealed class CloseRanksSystem(CloseRanksSettings settings, EngineHooks ho
     }
 
     /// <summary>
-    /// Ends the stops and exemptions of characters no longer leading a group: a living one walks on, a dead one is forgotten.
+    /// Ends the stops and exemptions of characters no longer leading a group at group speed: a living one walks on, a dead one is forgotten.
     /// </summary>
     void DropLost(World world, IReadOnlyList<(int Leader, BodyguardGroup Group)> leaders)
     {
@@ -233,10 +234,13 @@ public sealed class CloseRanksSystem(CloseRanksSettings settings, EngineHooks ho
     #region Reads
 
     /// <summary>
-    /// Each group's leaders with their group, in slot order.
+    /// Each group's leaders set to group speed, with their group, in slot order: a leader the player sets to walk, jog or run keeps its own way.
     /// </summary>
-    static List<(int Leader, BodyguardGroup Group)> Leaders(List<BodyguardGroup> groups) =>
-        [.. groups.SelectMany(g => g.Leaders.Select(l => (l, g))).OrderBy(l => l.l)];
+    static List<(int Leader, BodyguardGroup Group)> Leaders(World world, List<BodyguardGroup> groups) =>
+        [.. groups
+            .SelectMany(g => g.Leaders.Select(l => (l, g)))
+            .Where(l => world.Characters.Cold(l.l)?.RunSpeed == SpeedMode.Group)
+            .OrderBy(l => l.l)];
 
     /// <summary>
     /// Whether any member of the group is in a fight or has a threat standing against it.

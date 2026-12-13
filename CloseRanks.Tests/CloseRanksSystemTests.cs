@@ -1,6 +1,7 @@
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
+using Meitou.Simulation.Movement;
 
 namespace CloseRanks.Tests;
 
@@ -179,5 +180,35 @@ public class CloseRanksSystemTests
 
         Assert.Empty(rig.Cold(leader).OrderQueue);
         Assert.Equal(12f, caps[rig.Cold(leader)]);
+    }
+
+    [Fact]
+    public void A_leader_set_to_run_keeps_its_own_way_and_switching_off_group_speed_sends_a_stopped_leader_on()
+    {
+        var caps = new Dictionary<CharacterCold, float?>();
+        using var rig = new Rig(new EngineHooks { SpeedCaps = (cold, _, speed) => caps[cold] = speed });
+        var runner = rig.Put(speedMode: SpeedMode.Run);
+        var guard = rig.Put(1010, maxSpeed: 12);
+        rig.Guard(guard, runner);
+        rig.Send(runner);
+        rig.Run(2);
+
+        rig.Fight(guard, true);
+        rig.Run(2);
+        Assert.Empty(rig.System.Stopped);
+        Assert.False(caps.ContainsKey(rig.Cold(runner)));
+
+        rig.Fight(guard, false);
+        rig.Run(2);
+        rig.Cold(runner).RunSpeed = SpeedMode.Group;
+        rig.Fight(guard, true);
+        rig.Run(2);
+        Assert.Contains(runner.Slot, rig.System.Stopped);
+
+        rig.Cold(runner).RunSpeed = SpeedMode.Run;
+        rig.Run(2);
+        Assert.Empty(rig.System.Stopped);
+        Assert.Equal([Rig.East, Rig.North], rig.Points(runner));
+        Assert.True(caps.GetValueOrDefault(rig.Cold(runner)) is null);
     }
 }

@@ -11,14 +11,15 @@ public sealed class CloseRanksSettings
     /// <summary>
     /// Whether bodyguard groups stop together when attacked and wait for treatment before moving on.
     /// </summary>
-    [Setting("Bodyguards close ranks", Hint = "When anyone in a bodyguard group is attacked, the guarded character stops to fight beside its guards, "
-        + "then waits for first aid, splints and rescues before walking on.")]
+    [Setting("Bodyguards close ranks", Hint = "When anyone in a bodyguard group is attacked, a guarded character set to group speed stops to fight "
+        + "beside its guards, then waits for first aid, splints and rescues before walking on.")]
     public bool Enabled { get; set; } = true;
 
     /// <summary>
     /// Whether a guarded character on the move walks at the pace of its slowest guard.
     /// </summary>
-    [Setting("Leaders keep their guards' pace", Hint = "A guarded character on a move order walks no faster than its slowest guard.",
+    [Setting("Leaders keep their guards' pace", Hint = "A guarded character set to group speed walks no faster than its slowest guard, "
+        + "and slower while a guard is far behind.",
         VisibleWhen = nameof(Enabled))]
     public bool LeaderPace { get; set; } = true;
 

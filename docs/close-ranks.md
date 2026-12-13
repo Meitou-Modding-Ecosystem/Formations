@@ -7,7 +7,8 @@ their guards' pace** (on by default, shown while the first is on).
 
 - A group is every player character joined by Bodyguard jobs, link by link: a guard of a guard belongs too. Squads play no part.
 - Its leaders are the members who guard nobody. Two characters guarding each other make a group with no leader, which nothing stops.
-- Giving Bodyguard jobs is how a group opts in; nothing else is set per group.
+- Giving Bodyguard jobs is how a group opts in, and the leader's speed mode switches it per leader: only a leader set to group speed is stopped
+  and paced. Set to walk, jog or run, it keeps its own way (a stopped one walks on at once). Its guards' modes do not matter.
 - A Bodyguard job loaded from a save names its charge only by the saved handle until the guard's job pass looks at it; the mod finds the charge
   by that handle meanwhile.
 
