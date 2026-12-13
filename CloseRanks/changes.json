@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.1.1",
+    "lines": [
+      "Guarded characters now keep their guards' pace when a job walks them, not only on a move order.",
+      "Saving no longer loses the stopped leaders and their orders."
+    ]
+  },
+  {
     "version": "0.1.0",
     "lines": [
       "Characters who bodyguard each other now keep together: when one of them is attacked, the one they guard stops to fight beside them.",

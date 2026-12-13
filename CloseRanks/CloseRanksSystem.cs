@@ -97,7 +97,7 @@ public sealed class CloseRanksSystem(CloseRanksSettings settings, EngineHooks ho
 
         foreach (var (leader, group) in leaders) Step(world, leader, group, Fighting(world, group));
 
-        _pace.Apply(world, _leaderPace ? [.. leaders.Where(l => Travelling(world, l.Leader))] : []);
+        _pace.Apply(world, _leaderPace ? [.. leaders.Where(l => !_holds.ContainsKey(l.Leader))] : []);
     }
 
     /// <summary>
@@ -125,6 +125,7 @@ public sealed class CloseRanksSystem(CloseRanksSettings settings, EngineHooks ho
         {
             _holds.Remove(leader);
             _exempt[leader] = [.. cold.OrderQueue];
+            Name(world, leader);
             return;
         }
 
@@ -164,8 +165,14 @@ public sealed class CloseRanksSystem(CloseRanksSettings settings, EngineHooks ho
     void Stop(World world, int leader, CharacterCold cold)
     {
         _holds[leader] = new Hold([.. cold.OrderQueue.Select(o => o.Point)]);
+        Name(world, leader);
         PlayerOrders.Stop(world, leader, cold);
     }
+
+    /// <summary>
+    /// Gives the leader a lasting id now, in the world's step: the save names it by that id and may not hand out ids itself.
+    /// </summary>
+    static void Name(World world, int leader) => world.LastingIds.GetOrGive(world.Characters.IdOf(leader));
 
     /// <summary>
     /// Gives the stopped leader its move orders back, in their order, and ends the stop.
@@ -241,11 +248,6 @@ public sealed class CloseRanksSystem(CloseRanksSettings settings, EngineHooks ho
     }
 
     /// <summary>
-    /// Whether the leader is on its way somewhere: a move order queued.
-    /// </summary>
-    static bool Travelling(World world, int leader) => world.Characters.Cold(leader)?.OrderQueue.Any(o => o.IsMove) == true;
-
-    /// <summary>
     /// Whether a living character is in the slot.
     /// </summary>
     static bool Alive(World world, int slot) =>
@@ -312,16 +314,17 @@ public sealed class CloseRanksSystem(CloseRanksSettings settings, EngineHooks ho
     }
 
     /// <summary>
-    /// The world's stops and exemptions, each leader named by its lasting id.
+    /// The world's stops and exemptions, each leader named by the lasting id it was given when stopped or exempted. A pure read: the save may not
+    /// hand out ids or resolve slots.
     /// </summary>
     IEnumerable<SavedLeader> Current(World world)
     {
         var slots = _holds.Keys.Union(_exempt.Keys).Order();
         foreach (int slot in slots)
         {
-            if (!Alive(world, slot)) continue;
+            if (world.Characters.Cold(slot) is not { LastingId: { IsNone: false } id }) continue;
 
-            ulong lasting = world.LastingIds.GetOrGive(world.Characters.IdOf(slot)).Value;
+            ulong lasting = id.Value;
             var hold = _holds.GetValueOrDefault(slot);
             Vector3[] exempt = [.. _exempt.GetValueOrDefault(slot)?.Select(o => o.Point) ?? []];
             yield return new SavedLeader(lasting, hold is not null, [.. hold?.Points ?? []], exempt);
