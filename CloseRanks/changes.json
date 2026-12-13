@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.1.2",
+    "lines": [
+      "Guards loaded from a save count as guards straight away, so their leader keeps their pace after loading.",
+      "A guard far behind now makes the guarded character slow to three quarters of that guard's pace until it catches up.",
+      "Only a guarded character set to group speed closes ranks. Set it to walk, jog or run to let it go its own way."
+    ]
+  },
+  {
     "version": "0.1.1",
     "lines": [
       "Guarded characters now keep their guards' pace when a job walks them, not only on a move order.",

@@ -1,3 +1,9 @@
+using Meitou.Data.Fcs;
+using Meitou.Data.Gameplay.Ai;
+using Meitou.Data.Save;
+using Meitou.Simulation.Production;
+using Meitou.Simulation.Saving;
+
 namespace CloseRanks.Tests;
 
 /// <summary>
@@ -53,5 +59,24 @@ public class BodyguardGroupsTests
         rig.Guard(npc, leader);
 
         Assert.Empty(BodyguardGroups.Of(rig.World));
+    }
+
+    [Fact]
+    public void A_loaded_job_names_its_charge_by_the_saved_handle_until_the_job_pass_finds_it()
+    {
+        using var rig = new Rig();
+        var leader = rig.Put();
+        var guard = rig.Put();
+        var handle = new Hand(1, 2, 3, 4, 5);
+        var state = new FcsRecord();
+        var saved = new SaveCharacter(new SavePlatoon(new FcsRecord(), null), new FcsInstance()) { GameState = state };
+        saved.Handle = handle;
+        rig.Cold(leader).Save = new SavedCharacterLink { Source = saved, PlatoonName = "p", Slot = 0 };
+        rig.Cold(guard).Jobs.Add(new PermaJob(TaskType.Bodyguard, null, handle));
+
+        var group = Assert.Single(BodyguardGroups.Of(rig.World));
+
+        Assert.Equal([leader.Slot], group.Leaders);
+        Assert.True(rig.Cold(guard).Jobs[0].Character.IsNone);
     }
 }

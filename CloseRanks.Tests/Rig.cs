@@ -44,11 +44,11 @@ sealed class Rig : IDisposable
     /// <summary>
     /// A living character at <paramref name="x"/>, the player's unless <paramref name="player"/> is false.
     /// </summary>
-    public CharacterId Put(float x = 1000, bool player = true, float maxSpeed = 40)
+    public CharacterId Put(float x = 1000, bool player = true, float maxSpeed = 40, byte speedMode = SpeedMode.Group)
     {
         var cold = new CharacterCold
         {
-            IsPlayer = player, Race = Race, Stats = new CharacterStats(), Medical = MedicalState.Create(Race, 50),
+            IsPlayer = player, RunSpeed = speedMode, Race = Race, Stats = new CharacterStats(), Medical = MedicalState.Create(Race, 50),
         };
         var hot = new CharacterHot { Health = 100, Alive = true, Position = new Vector3(x, 300, 2000), MaxSpeed = maxSpeed, WalkSpeed = 15 };
         return World.Characters.Spawn(hot, cold, 0);

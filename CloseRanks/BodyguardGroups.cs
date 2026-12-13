@@ -1,5 +1,7 @@
 using Meitou.Data.Gameplay.Ai;
+using Meitou.Data.Save;
 using Meitou.Simulation;
+using Meitou.Simulation.Production;
 
 namespace CloseRanks;
 
@@ -35,24 +37,52 @@ public static class BodyguardGroups
     }
 
     /// <summary>
-    /// Each living player character's Bodyguard links to another living character, as (guard, charge) slots.
+    /// Each living player character's Bodyguard links to another living character, as (guard, charge) slots. A job loaded from a save names its
+    /// charge only by the saved handle until the guard's job pass looks at it, which may never happen while a job above it runs; such a charge is
+    /// found by that handle, as the job pass would (without writing the job).
     /// </summary>
     static List<(int Guard, int Charge)> Links(World world)
     {
         var table = world.Characters;
         var links = new List<(int, int)>();
+        Dictionary<Hand, int>? bySave = null;
         for (int slot = 0; slot < table.HighWater; slot++)
         {
             if (!table.Previous[slot].Alive || table.Cold(slot) is not { IsPlayer: true } cold) continue;
 
             foreach (var job in cold.Jobs)
             {
-                if (job.Type != TaskType.Bodyguard || !table.TryResolveNext(job.Character, out int charge) || charge == slot) continue;
+                if (job.Type != TaskType.Bodyguard || Charge(world, job, ref bySave) is not { } charge || charge == slot) continue;
                 if (table.Previous[charge].Alive) links.Add((slot, charge));
             }
         }
 
         return links;
+    }
+
+    /// <summary>
+    /// The slot of the character a Bodyguard job guards: its live target, else the living character its saved handle names; null for none.
+    /// </summary>
+    static int? Charge(World world, PermaJob job, ref Dictionary<Hand, int>? bySave)
+    {
+        if (world.Characters.TryResolveNext(job.Character, out int slot)) return slot;
+        if (!job.Character.IsNone || job.Saved.IsNull) return null;
+
+        bySave ??= SavedHandles(world);
+        return bySave.TryGetValue(job.Saved, out int saved) ? saved : null;
+    }
+
+    /// <summary>
+    /// The living characters made from a save, by their saved handle.
+    /// </summary>
+    static Dictionary<Hand, int> SavedHandles(World world)
+    {
+        var table = world.Characters;
+        var bySave = new Dictionary<Hand, int>();
+        for (int slot = 0; slot < table.HighWater; slot++)
+            if (table.Previous[slot].Alive && table.Cold(slot)?.Save?.Source.Handle is { IsNull: false } handle) bySave.TryAdd(handle, slot);
+
+        return bySave;
     }
 
     /// <summary>
