@@ -24,6 +24,14 @@ public sealed class CloseRanksSettings
     public bool LeaderPace { get; set; } = true;
 
     /// <summary>
+    /// Whether hired NPCs (mercenaries and others guarding or following a player character) count as guards: their fights stop the leader and
+    /// their pace holds it. Off: they follow as in the base game and the group ignores them.
+    /// </summary>
+    [Setting("Hired guards close ranks", Hint = "Mercenaries and other NPCs guarding or following your characters count as guards: their fights stop "
+        + "the leader and the leader keeps their pace.", VisibleWhen = nameof(Enabled))]
+    public bool HiredGuards { get; set; }
+
+    /// <summary>
     /// The mod version whose What's new window the player closed ("" for none). Never shown in the menu.
     /// </summary>
     [Setting("What's new seen at", VisibleWhen = nameof(HideSeenVersion))]

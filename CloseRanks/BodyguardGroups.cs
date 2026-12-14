@@ -15,16 +15,20 @@ public sealed record BodyguardGroup(IReadOnlyList<int> Members, IReadOnlyList<in
 
 /// <summary>
 /// Finds the bodyguard groups among the player's living characters: each Bodyguard job (45) links its character to the one it guards, and the
-/// linked characters form one group, whatever their squads. A pure read of the world; serial phases.
+/// linked characters form one group, whatever their squads. Hired NPCs (mercenaries and others guarding or following a player character) join
+/// only when asked. A pure read of the world; serial phases.
 /// </summary>
 public static class BodyguardGroups
 {
     /// <summary>
-    /// The groups of the world, in order of their first member's slot; a character in no Bodyguard link is in none.
+    /// The groups of the world, in order of their first member's slot; a character in no Bodyguard link is in none. With
+    /// <paramref name="hired"/>, NPCs guarding or following a player character link to it too (<see cref="HiredLinks"/>). Only player characters
+    /// lead.
     /// </summary>
-    public static List<BodyguardGroup> Of(World world)
+    public static List<BodyguardGroup> Of(World world, bool hired = false)
     {
         var links = Links(world);
+        if (hired) links.AddRange(HiredLinks(world));
         var parent = new Dictionary<int, int>();
         foreach (var (guard, charge) in links) Join(parent, guard, charge);
 
@@ -33,7 +37,53 @@ public static class BodyguardGroups
             .GroupBy(slot => Root(parent, slot))
             .Select(g => g.Order().ToList())
             .OrderBy(members => members[0])
-            .Select(members => new BodyguardGroup(members, [.. members.Where(m => !guards.Contains(m))]))];
+            .Select(members => new BodyguardGroup(members, [.. members.Where(m => !guards.Contains(m) && IsPlayer(world, m))]))];
+    }
+
+    /// <summary>
+    /// Whether the slot holds a player character.
+    /// </summary>
+    static bool IsPlayer(World world, int slot) => world.Characters.Cold(slot) is { IsPlayer: true };
+
+    /// <summary>
+    /// The links of living NPCs to the player character they guard or follow, as (guard, charge) slots: a member of a squad on a contract for a
+    /// player character (hired mercenaries, base-defence mercenaries, escaping slaves) links to the contract's target, else its employer; any
+    /// other NPC links while it runs Bodyguard, Staying close or Follow on a player character.
+    /// </summary>
+    static IEnumerable<(int Guard, int Charge)> HiredLinks(World world)
+    {
+        var table = world.Characters;
+        for (int slot = 0; slot < table.HighWater; slot++)
+        {
+            if (!table.Previous[slot].Alive || table.Cold(slot) is not { IsPlayer: false } cold) continue;
+            if ((Contracted(world, cold) ?? Following(world, cold)) is { } charge && charge != slot) yield return (slot, charge);
+        }
+    }
+
+    /// <summary>
+    /// The living player character the NPC's squad contract serves: its target, else its employer; null for none.
+    /// </summary>
+    static int? Contracted(World world, CharacterCold cold)
+    {
+        if (world.Squads.Find(cold.SquadId)?.Ai is not { Contract: not null } board) return null;
+
+        return PlayerSlot(world, board.MissionTarget) ?? PlayerSlot(world, board.MissionEmployer);
+    }
+
+    /// <summary>
+    /// The living player character the NPC guards or follows now (its running task's target); null for none.
+    /// </summary>
+    static int? Following(World world, CharacterCold cold) =>
+        cold.Running is { Row: TaskType.Bodyguard or TaskType.StayCloseToTarget or TaskType.FollowPlayerOrder } run ? PlayerSlot(world, run.Target) : null;
+
+    /// <summary>
+    /// The slot of <paramref name="id"/> when it is a living player character, else null.
+    /// </summary>
+    static int? PlayerSlot(World world, CharacterId id)
+    {
+        if (!world.Characters.TryResolveNext(id, out int slot) || !world.Characters.Previous[slot].Alive) return null;
+
+        return IsPlayer(world, slot) ? slot : null;
     }
 
     /// <summary>

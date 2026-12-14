@@ -1,6 +1,7 @@
 using Meitou.Data.Fcs;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Data.Save;
+using Meitou.Simulation.Ai;
 using Meitou.Simulation.Production;
 using Meitou.Simulation.Saving;
 
@@ -78,5 +79,31 @@ public class BodyguardGroupsTests
 
         Assert.Equal([leader.Slot], group.Leaders);
         Assert.True(rig.Cold(guard).Jobs[0].Character.IsNone);
+    }
+
+    [Fact]
+    public void An_npc_guarding_a_player_character_joins_its_group_only_when_hired_guards_count()
+    {
+        using var rig = new Rig();
+        var leader = rig.Put();
+        var mercenary = rig.Put(player: false);
+        rig.Cold(mercenary).Running = new RunningTask(default, TaskType.Bodyguard, TaskSource.Goal, 0, leader, null, 0);
+
+        Assert.Empty(BodyguardGroups.Of(rig.World));
+
+        var group = Assert.Single(BodyguardGroups.Of(rig.World, hired: true));
+        Assert.Equal([leader.Slot, mercenary.Slot], group.Members);
+        Assert.Equal([leader.Slot], group.Leaders);
+    }
+
+    [Fact]
+    public void A_player_character_guarding_an_npc_makes_the_npc_no_leader()
+    {
+        using var rig = new Rig();
+        var npc = rig.Put(player: false);
+        var guard = rig.Put();
+        rig.Guard(guard, npc);
+
+        Assert.Empty(Assert.Single(BodyguardGroups.Of(rig.World)).Leaders);
     }
 }
