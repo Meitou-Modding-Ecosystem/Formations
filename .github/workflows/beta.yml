@@ -1,5 +1,5 @@
-# Publishes Formations from beta as GitHub prereleases on every merge, so each upstream Meitou build the engine moves to (engine-update.yml)
-# has a matching mod build to play: formations-<version>-beta.<commit> (never moved) and rolling formations-beta (Formations-beta.zip).
+# Publishes CloseRanks from beta as GitHub prereleases on every merge, so each upstream Meitou build the engine moves to (engine-update.yml)
+# has a matching mod build to play: close-ranks-<version>-beta.<commit> (never moved) and rolling close-ranks-beta (CloseRanks-beta.zip).
 # Packaging: GutenStructure package-meitou-mod.yml, pinned to a commit that packs items/ and imported models.
 name: Beta prerelease
 
@@ -22,8 +22,8 @@ jobs:
       contents: write
     uses: TheIvoryDisaster/GutenStructure/.github/workflows/package-meitou-mod.yml@5dc76952e11014b8c75699f474734c4e444eb5ea
     with:
-      mod-folder: Formations
-      slug: formations
+      mod-folder: CloseRanks
+      slug: close-ranks
       channel: beta
       test-project: .
       empty-data-mod: true

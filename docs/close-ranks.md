@@ -1,0 +1,57 @@
+# Close Ranks
+
+Characters who bodyguard each other keep together on the road. Settings, Mods page: **Bodyguards close ranks** (on by default), **Leaders keep
+their guards' pace** (on by default) and **Hired guards close ranks** (off by default), both shown while the first is on.
+
+## Groups
+
+- A group is every player character joined by Bodyguard jobs, link by link: a guard of a guard belongs too. Squads play no part.
+- Its leaders are the player characters who guard nobody. Two characters guarding each other make a group with no leader, which nothing stops.
+- **Hired guards close ranks** (off by default): NPCs join too. A member of a squad on a contract for a player character (hired mercenaries,
+  base-defence mercenaries, escaping slaves) links to the contract's target, else its employer; any other NPC links while it runs Bodyguard,
+  Staying close or Follow on a player character. Off, NPCs follow as in the base game and the group ignores them.
+- Giving Bodyguard jobs is how a group opts in, and the leader's speed mode switches it per leader: only a leader set to group speed is stopped
+  and paced. Set to walk, jog or run, it keeps its own way (a stopped one walks on at once). Its guards' modes do not matter.
+- A Bodyguard job loaded from a save names its charge only by the saved handle until the guard's job pass looks at it; the mod finds the charge
+  by that handle meanwhile.
+
+## Stop
+
+- A fight starts for a group when any member is in combat or has a standing threat (`CombatSystem.Threatened`) after a step in which none was.
+- Then each leader whose order queue holds only move orders is stopped as the stop key does (`PlayerOrders.Stop`): its queue and goal go, its
+  jobs stay, so it fights beside its guards by its own choice. Its move points are kept.
+- The stop lasts until the fight is over. A fight that never ends is the player's to end.
+
+## Waiting for care
+
+- After the fight the leader waits while any member gives care or would start to: a running Medic (58), Splint Rigging (250), Find and rescue
+  (148), First aid order (25) or Splint order (249); or a Medic, Splint Rigging or Find and rescue job that the member's job pass would pick now
+  (`DecisionSystem.JobCheck`). Robotics repair does not hold the group. A downed member no one can treat is left.
+- The job pass takes the first job in the list that can run, and Staying close always can: a medic must list Medic above Bodyguard and Staying
+  close, or it never treats and holds no one.
+- Once neither fight nor care has held the group for one AI think (15 ticks; 30 on a game without the job check), the leader gets its move
+  orders back in order and walks on.
+
+## Orders during a stop
+
+- An order the player gives a stopped leader ends the stop. Its orders are exempt: no fight stops the leader again until they are done or
+  replaced by a new order.
+- The setting turned off sends every stopped leader on.
+
+## Pace
+
+- Whenever a leader is not stopped, whatever moves it (an order, a job, a goal), its walking speed is capped at the lowest top speed of its
+  group's other members who are up and not carried (`CharacterCold.SpeedCaps`, key `close.ranks.pace`). A member more than 30 m (300) from
+  the leader counts at less than its top speed, down evenly to 75% of it at 100 m (1000) and beyond, so the leader slows and the member catches
+  up. The engine lifts the cap while the leader is in combat.
+
+## Save
+
+- Stops (with their move points) and exempt orders are saved by the leader's lasting id, given when the stop or exemption starts (a save may not
+  give ids); exempt orders are matched again by their move point.
+
+## Engine
+
+- `DecisionSystem.JobCheck` and `CharacterCold.SpeedCaps` come from MeitouClientSandbox PR 252 and are found by reflection
+  (`CloseRanks/EngineHooks.cs`). Without the job check the group waits only for care under way, for two AI thinks; without speed caps leaders keep
+  their own pace. The mod logs which is missing.
