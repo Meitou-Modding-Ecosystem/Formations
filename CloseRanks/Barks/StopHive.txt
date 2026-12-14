@@ -1,0 +1,20 @@
+This one stops! {name} is in danger!
+Halt! This one sees {name} under attack!
+This one will not leave {name}. Stand and fight!
+Stop, stop! They hurt {name}! This one is angry!
+This one hears {name} calling. Turn around!
+The march stops. This one must protect {name}.
+Hold! {name} is part of the hive now. Defend!
+This one says halt! Help {name}!
+Enemies on {name}! This one fights!
+This one will guard {name}. Everyone stop!
+Stop walking! This one sees blood on {name}!
+{name} is in trouble. This one goes back!
+This one does not run while {name} is hurt.
+Halt! The hive does not abandon {name}!
+Stop! This one will cover {name}!
+They want {name}. This one says no!
+This one is stopping. Look to {name}!
+Hold position! This one fears for {name}!
+Everyone halt! This one protects {name}!
+Stop! This one will not let them take {name}!

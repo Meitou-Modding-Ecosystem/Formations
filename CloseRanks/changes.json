@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.1.4",
+    "lines": [
+      "When the group stops, the leader shouts out who is under attack, and while it waits medics and rescuers call out who they are tending. 300 new lines, with their own for hivers.",
+      "New setting, Guards call out, on by default."
+    ]
+  },
+  {
     "version": "0.1.3",
     "lines": [
       "New setting, Hired guards close ranks: mercenaries and other NPCs guarding or following your characters can count as guards. It is off by default."

@@ -2,8 +2,8 @@
 
 A [MeitouClient](https://github.com/Meitou-Modding-Ecosystem/MeitouClient) code mod: characters who bodyguard each other keep together on the
 road. When anyone in a bodyguard group is attacked, the character they guard stops and fights beside them; after the fight it waits while the
-group's medics, splinters and rescuers still have work, then walks on to where it was sent. A setting holds guarded characters to their slowest
-guard's pace. GPL-3.0-or-later. What it does and how: [docs/close-ranks.md](docs/close-ranks.md).
+group's medics, splinters and rescuers still have work, then walks on to where it was sent. The leader calls out who is under attack, and medics
+call out who they are tending. A setting holds guarded characters to their slowest guard's pace. GPL-3.0-or-later. What it does and how: [docs/close-ranks.md](docs/close-ranks.md).
 
 - Build and run locally with Visual Studio, VS Code or the terminal (this repo's engine or the installed launcher, deployed to the game): [docs/play.md](docs/play.md).
 - Setting up the repos on your machine: [docs/local-development.md](docs/local-development.md).

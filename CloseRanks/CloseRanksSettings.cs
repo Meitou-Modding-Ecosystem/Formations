@@ -32,6 +32,13 @@ public sealed class CloseRanksSettings
     public bool HiredGuards { get; set; }
 
     /// <summary>
+    /// Whether the group calls out during a stop: the leader names the member under attack, and medics and rescuers name their patients.
+    /// </summary>
+    [Setting("Guards call out", Hint = "When the group stops, the leader shouts who is under attack, and while it waits medics and rescuers "
+        + "call out who they are tending.", VisibleWhen = nameof(Enabled))]
+    public bool CallOuts { get; set; } = true;
+
+    /// <summary>
     /// The mod version whose What's new window the player closed ("" for none). Never shown in the menu.
     /// </summary>
     [Setting("What's new seen at", VisibleWhen = nameof(HideSeenVersion))]
