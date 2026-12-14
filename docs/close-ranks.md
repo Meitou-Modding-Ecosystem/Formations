@@ -1,12 +1,15 @@
 # Close Ranks
 
-Characters who bodyguard each other keep together on the road. Settings, Mods page: **Bodyguards close ranks** (on by default) and **Leaders keep
-their guards' pace** (on by default, shown while the first is on).
+Characters who bodyguard each other keep together on the road. Settings, Mods page: **Bodyguards close ranks** (on by default), **Leaders keep
+their guards' pace** (on by default) and **Hired guards close ranks** (off by default), both shown while the first is on.
 
 ## Groups
 
 - A group is every player character joined by Bodyguard jobs, link by link: a guard of a guard belongs too. Squads play no part.
-- Its leaders are the members who guard nobody. Two characters guarding each other make a group with no leader, which nothing stops.
+- Its leaders are the player characters who guard nobody. Two characters guarding each other make a group with no leader, which nothing stops.
+- **Hired guards close ranks** (off by default): NPCs join too. A member of a squad on a contract for a player character (hired mercenaries,
+  base-defence mercenaries, escaping slaves) links to the contract's target, else its employer; any other NPC links while it runs Bodyguard,
+  Staying close or Follow on a player character. Off, NPCs follow as in the base game and the group ignores them.
 - Giving Bodyguard jobs is how a group opts in, and the leader's speed mode switches it per leader: only a leader set to group speed is stopped
   and paced. Set to walk, jog or run, it keeps its own way (a stopped one walks on at once). Its guards' modes do not matter.
 - A Bodyguard job loaded from a save names its charge only by the saved handle until the guard's job pass looks at it; the mod finds the charge

@@ -68,6 +68,11 @@ public sealed class CloseRanksSystem(CloseRanksSettings settings, EngineHooks ho
     /// </summary>
     bool _leaderPace;
 
+    /// <summary>
+    /// Whether hired NPCs count as guards, as copied at the last step.
+    /// </summary>
+    bool _hired;
+
     #endregion
 
     #region Steps
@@ -84,6 +89,7 @@ public sealed class CloseRanksSystem(CloseRanksSettings settings, EngineHooks ho
         _world = world;
         _enabled = settings.Enabled;
         _leaderPace = _enabled && settings.LeaderPace;
+        _hired = _enabled && settings.HiredGuards;
         if (_loaded.Count > 0) Resolve(world);
 
         if (!_enabled)
@@ -92,7 +98,7 @@ public sealed class CloseRanksSystem(CloseRanksSettings settings, EngineHooks ho
             return;
         }
 
-        var groups = BodyguardGroups.Of(world);
+        var groups = BodyguardGroups.Of(world, _hired);
         var leaders = Leaders(world, groups);
         DropLost(world, leaders);
 
