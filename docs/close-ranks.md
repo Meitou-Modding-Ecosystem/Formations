@@ -1,7 +1,8 @@
 # Close Ranks
 
 Characters who bodyguard each other keep together on the road. Settings, Mods page: **Bodyguards close ranks** (on by default), **Leaders keep
-their guards' pace** (on by default) and **Hired guards close ranks** (off by default), both shown while the first is on.
+their guards' pace** (on by default), **Hired guards close ranks** (off by default) and **Guards call out** (on by default), all shown while
+the first is on.
 
 ## Groups
 
@@ -31,6 +32,17 @@ their guards' pace** (on by default) and **Hired guards close ranks** (off by de
   close, or it never treats and holds no one.
 - Once neither fight nor care has held the group for one AI think (15 ticks; 30 on a game without the job check), the leader gets its move
   orders back in order and walks on.
+
+## Call-outs
+
+- With **Guards call out** on, the leader says a line naming the member under attack as it stops (the first in slot order other than itself).
+  When only the leader is attacked, its first guard that is up names the leader instead.
+- While the group waits for care, a member running Medic or First aid says a bandage line naming its patient (the one it treats, else its task's
+  target), Splint Rigging or a splint order a splint line, Find and rescue a rescue line. Once per patient per stop, only when the carer is free
+  (no line on show, no conversation): a busy carer tries again next step. Treating itself names no one.
+- 300 lines in `CloseRanks/Barks/*.txt`, one per row, `{name}` for the member. Hivers (race name with "Hive") use the `*Hive.txt` lists. The
+  line is picked from the tick and the speaker. Lines go to a speech bubble and the dialogue log (`DialogueSystem.Say`); speech is not saved or
+  hashed.
 
 ## Orders during a stop
 

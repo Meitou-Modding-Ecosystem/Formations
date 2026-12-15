@@ -1,0 +1,21 @@
+{name} is down! Someone go and get them!
+Wait here. {name} is coming back with us.
+Got {name}. Help carry them.
+Somebody help lift {name}!
+Don't leave {name} in the dirt!
+Hold on, {name}. I'm coming for you.
+{name} is out cold. Fetch them!
+Cover the rescue while {name} gets dragged out.
+I'm picking up {name}. Nobody leave.
+{name} isn't moving. Get them to safety.
+Wait! Someone has to go back for {name}!
+Help with {name}. They're heavier than they look.
+I'll carry {name} if I have to.
+Up you come, {name}. Easy does it.
+Hold the line, {name} is being pulled out!
+Nobody leaves until {name} is with us.
+{name} fell over there. Bring them in.
+Stay put. I'll fetch {name}.
+Come on, {name}. Let's get you off the ground.
+Hauling {name} back. Watch the flanks.
+{name}, we're here. We're getting you out.

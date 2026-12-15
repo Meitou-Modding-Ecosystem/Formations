@@ -2,7 +2,6 @@ using System.Numerics;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Modding;
 using Meitou.Simulation;
-using Meitou.Simulation.Combat;
 using Meitou.Simulation.Movement;
 using Meitou.Simulation.Player;
 
@@ -54,6 +53,11 @@ public sealed class CloseRanksSystem(CloseRanksSettings settings, EngineHooks ho
     readonly LeaderPace _pace = new(hooks.SpeedCaps);
 
     /// <summary>
+    /// The group's call-outs during stops.
+    /// </summary>
+    readonly CallOuts _callOuts = new();
+
+    /// <summary>
     /// The world, once seen.
     /// </summary>
     World? _world;
@@ -73,6 +77,11 @@ public sealed class CloseRanksSystem(CloseRanksSettings settings, EngineHooks ho
     /// </summary>
     bool _hired;
 
+    /// <summary>
+    /// Whether the group calls out during stops, as copied at the last step.
+    /// </summary>
+    bool _calls;
+
     #endregion
 
     #region Steps
@@ -90,6 +99,7 @@ public sealed class CloseRanksSystem(CloseRanksSettings settings, EngineHooks ho
         _enabled = settings.Enabled;
         _leaderPace = _enabled && settings.LeaderPace;
         _hired = _enabled && settings.HiredGuards;
+        _calls = _enabled && settings.CallOuts;
         if (_loaded.Count > 0) Resolve(world);
 
         if (!_enabled)
@@ -103,6 +113,7 @@ public sealed class CloseRanksSystem(CloseRanksSettings settings, EngineHooks ho
         DropLost(world, leaders);
 
         foreach (var (leader, group) in leaders) Step(world, leader, group, Fighting(world, group));
+        _callOuts.Keep(_holds.Keys);
 
         _pace.Apply(world, _leaderPace ? [.. leaders.Where(l => !_holds.ContainsKey(l.Leader))] : []);
     }
@@ -116,7 +127,7 @@ public sealed class CloseRanksSystem(CloseRanksSettings settings, EngineHooks ho
         Prune(leader, cold);
 
         if (_holds.TryGetValue(leader, out var hold)) Follow(world, leader, cold, hold, group, fighting);
-        else if (fighting && !_fighting.Contains(leader) && Stoppable(leader, cold)) Stop(world, leader, cold);
+        else if (fighting && !_fighting.Contains(leader) && Stoppable(leader, cold)) Stop(world, leader, cold, group);
 
         if (fighting) _fighting.Add(leader);
         else _fighting.Remove(leader);
@@ -136,9 +147,16 @@ public sealed class CloseRanksSystem(CloseRanksSettings settings, EngineHooks ho
             return;
         }
 
-        if (fighting || TreatmentWatch.Pending(world, group.Members, hooks.JobCheck))
+        if (fighting)
         {
             hold.QuietSince = -1;
+            return;
+        }
+
+        if (TreatmentWatch.Pending(world, group.Members, hooks.JobCheck))
+        {
+            hold.QuietSince = -1;
+            if (_calls) _callOuts.Care(world, leader, group);
             return;
         }
 
@@ -167,13 +185,15 @@ public sealed class CloseRanksSystem(CloseRanksSettings settings, EngineHooks ho
     }
 
     /// <summary>
-    /// Keeps the leader's move points and stops it as the stop key does: its queue and goal go, its jobs stay, so it fights by its own choice.
+    /// Keeps the leader's move points and stops it as the stop key does: its queue and goal go, its jobs stay, so it fights by its own choice. The
+    /// leader calls out the member under attack.
     /// </summary>
-    void Stop(World world, int leader, CharacterCold cold)
+    void Stop(World world, int leader, CharacterCold cold, BodyguardGroup group)
     {
         _holds[leader] = new Hold([.. cold.OrderQueue.Select(o => o.Point)]);
         Name(world, leader);
         PlayerOrders.Stop(world, leader, cold);
+        if (_calls) _callOuts.Stopped(world, leader, group);
     }
 
     /// <summary>
@@ -251,11 +271,7 @@ public sealed class CloseRanksSystem(CloseRanksSettings settings, EngineHooks ho
     /// <summary>
     /// Whether any member of the group is in a fight or has a threat standing against it.
     /// </summary>
-    static bool Fighting(World world, BodyguardGroup group)
-    {
-        var combat = world.SystemOf<CombatSystem>();
-        return group.Members.Any(slot => world.Characters.Cold(slot) is { InCombat: true } || combat?.Threatened(world, slot) == true);
-    }
+    static bool Fighting(World world, BodyguardGroup group) => group.Members.Any(slot => CallOuts.UnderAttack(world, slot));
 
     /// <summary>
     /// Whether a living character is in the slot.
@@ -272,6 +288,15 @@ public sealed class CloseRanksSystem(CloseRanksSettings settings, EngineHooks ho
     /// Whether the leader in <paramref name="slot"/> has exempt orders.
     /// </summary>
     public bool Exempt(int slot) => _exempt.ContainsKey(slot);
+
+    /// <summary>
+    /// Says the call-outs; tests swap it to hear them.
+    /// </summary>
+    internal Func<World, CharacterId, string, bool, bool> Voice
+    {
+        get => _callOuts.Voice;
+        set => _callOuts.Voice = value;
+    }
 
     public void Hash(ref StateHasher hasher)
     {
