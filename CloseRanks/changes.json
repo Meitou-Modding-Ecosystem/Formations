@@ -3,7 +3,8 @@
     "version": "0.1.4",
     "lines": [
       "When the group stops, the leader shouts out who is under attack, and while it waits medics and rescuers call out who they are tending. 300 new lines, with their own for hivers.",
-      "New setting, Guards call out, on by default."
+      "New setting, Guards call out, on by default.",
+      "Needs Meitou 0.27.0 or newer, the first release that lets mods make characters speak this way."
     ]
   },
   {
