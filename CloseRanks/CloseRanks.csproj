@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Close Ranks: bodyguards keep their charge with them. Built against the game's assemblies, never copied: the game loads them. -->
+
+  <PropertyGroup>
+    <AssemblyName>CloseRanks</AssemblyName>
+    <RootNamespace>CloseRanks</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="$(MeitouEngineDir)src/Meitou.Core/Meitou.Core.csproj" Private="false" />
+    <ProjectReference Include="$(MeitouEngineDir)src/Meitou.Data/Meitou.Data.csproj" Private="false" />
+    <ProjectReference Include="$(MeitouEngineDir)src/Meitou.Simulation/Meitou.Simulation.csproj" Private="false" />
+    <ProjectReference Include="$(MeitouEngineDir)src/Meitou.Game/Meitou.Game.csproj" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="meitou.json" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Barks/*.txt" LogicalName="CloseRanks.Barks.%(Filename).txt" />
+  </ItemGroup>
+
+</Project>

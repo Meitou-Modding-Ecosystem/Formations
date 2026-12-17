@@ -1,9 +1,9 @@
-# Formations
+# Close Ranks
 
-A [MeitouClient](https://github.com/Meitou-Modding-Ecosystem/MeitouClient) code mod: select a group, hold the right mouse button on the ground
-and drag sideways, and the squad lines up along the line you drew, further apart the longer you drag; each squad's shape (line, box, circle,
-wedge, column) is set on the Squads tab. A plain right click is still a move.
-GPL-3.0-or-later. What it does and how: [docs/formations.md](docs/formations.md).
+A [MeitouClient](https://github.com/Meitou-Modding-Ecosystem/MeitouClient) code mod: characters who bodyguard each other keep together on the
+road. When anyone in a bodyguard group is attacked, the character they guard stops and fights beside them; after the fight it waits while the
+group's medics, splinters and rescuers still have work, then walks on to where it was sent. The leader calls out who is under attack, and medics
+call out who they are tending. A setting holds guarded characters to their slowest guard's pace. GPL-3.0-or-later. What it does and how: [docs/close-ranks.md](docs/close-ranks.md).
 
 - Build and run locally with Visual Studio, VS Code or the terminal (this repo's engine or the installed launcher, deployed to the game): [docs/play.md](docs/play.md).
 - Setting up the repos on your machine: [docs/local-development.md](docs/local-development.md).
@@ -20,14 +20,14 @@ GPL-3.0-or-later. What it does and how: [docs/formations.md](docs/formations.md)
 Task types (`AddGoalType`, `AddJobType`) and dialogue codes (`AddDialogueCondition`, `AddDialogueEffect`) are shared by every loaded mod, and the
 game refuses a mod that claims one already taken. Each mod claims numbers only inside its own block of 100
 ([mod number blocks](https://github.com/TheIvoryDisaster/GutenStructure/blob/beta/docs/numbers.md)) and lists them here; `NumbersTests` checks
-the list against the block. Formations claims none, so it has no block.
+the list against the block. Close Ranks claims none, so it has no block.
 
 ## Layout
 
 - `engine/`: MeitouClient as a git submodule, pinned to the engine commit the mod builds against. `git pull` does not move it: after
   every pull run `powershell -ExecutionPolicy Bypass -File tools\Update-Local.ps1 -Clean -Build`
   ([keep clones current](docs/local-development.md#keep-clones-current)).
-- `<Mod>/`: the mod's project and `meitou.json`. `<Mod>.Tests/`: its tests (synthetic worlds, no game install needed).
+- `<Mod>/`: the mod's project, `meitou.json` and `changes.json` (the What's new list, newest first). `<Mod>.Tests/`: its tests (synthetic worlds, no game install needed).
   `<Mod>.Data/` (optional): a generator that writes `<Mod>.mod` from the installed game. `<Mod>/Structures/` (optional): `.glb` models
   imported as buildable structures on deploy ([docs/structures.md](docs/structures.md)).
 - `meitou.lock.json`: the framework releases the mods build against

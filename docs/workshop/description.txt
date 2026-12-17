@@ -1,0 +1,39 @@
+[h1]Close Ranks - Real Group Movement[/h1]
+Your bodyguards keep their charge with them on the road. In the base game, when a squad on the march is attacked, the guards turn to fight while the character they protect keeps walking, often breaking into a run, and leaves them behind. With Close Ranks the group moves, fights and heals as one.
+
+[h2]When anyone is attacked[/h2]
+[list]
+[*]The moment any member of a bodyguard group is attacked, the leader stops where it is and fights beside its guards.
+[*]The leader shouts out who is under attack. If the leader is the one being attacked, a guard calls out instead.
+[*]The fight plays out for as long as it takes. A fight that never ends is yours to settle.
+[/list]
+
+[h2]After the fight[/h2]
+[list]
+[*]The group waits while its medics bandage the wounded, rig splints and carry the fallen to safety, using the Medic, Splint Rigging, First Aid and Find and Rescue jobs you have already given them. No guessing at a timer: the group waits exactly as long as the care takes.
+[*]Medics call out who they are tending.
+[*]When the care is done, the leader walks on to the places you sent it, in order, and its guards follow.
+[*]Any order you give a stopped leader ends the stop at once, and that order is never stopped again.
+[/list]
+
+[h2]When someone falls behind[/h2]
+[list]
+[*]The leader walks no faster than its slowest guard. A guard slowed down, for example stuck swimming a river nearby, holds the whole group to its pace.
+[*]A guard far behind makes the leader slow further, down to three quarters of that guard's pace, so the gap actually closes instead of staying the same.
+[/list]
+
+[h2]How to use it[/h2]
+[list]
+[*]Give your guards a Bodyguard job on the character they protect. Guards of guards count too, so chains of bodyguards make one group. Squads play no part.
+[*]Set the leader to group speed. A leader set to walk, jog or run goes its own way.
+[*]List Medic above Bodyguard and Staying Close in a medic's jobs, or the medic never gets to treat anyone.
+[/list]
+
+[h2]Settings[/h2]
+Under the mod's row on the Settings screen: Bodyguards close ranks, Leaders keep their guards' pace, Hired guards close ranks (lets mercenaries and other NPCs guarding your characters count as guards, off by default) and Guards call out. 300 call-out lines, with their own for hivers.
+
+[h2]Requirements[/h2]
+Requires MeitouClient. Waiting for jobs not yet started and the leader's pace need MeitouClient 0.28.0 or newer. No other mods.
+
+[b]Source and issues:[/b] https://github.com/Meitou-Modding-Ecosystem/Formations
+GPL-3.0-or-later.

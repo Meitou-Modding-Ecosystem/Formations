@@ -1,0 +1,4 @@
+This one will carry {name}. Wait!
+{name} has fallen. This one brings them back.
+This one does not leave {name} on the ground.
+Hold! This one is fetching {name}.

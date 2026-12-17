@@ -19,9 +19,9 @@ MeitouModTemplate and copy it to the others. Procedures (local build broken, new
   (VlcekM/MeitouClient) releases them and the pin moves.
 - What `engine` is pinned to:
   - with frameworks in `meitou.lock.json`: the locked frameworks' engine commit (framework-update moves both together);
-  - without: the newest upstream Meitou tag (VlcekM/MeitouClient, nightly or full release). `engine-update.yml` moves it with the rsp
-    stamp and the floors within hours of each upstream build; don't hold it back or pin a fork commit.
-- The pin, `Directory.Build.rsp` and each `gameVersion` floor move together (Versioning below).
+  - without: the newest upstream Meitou tag (VlcekM/MeitouClient, nightly or full release). `engine-update.yml` moves it within hours of
+    each upstream build; don't hold it back or pin a fork commit.
+- The floors and the `Directory.Build.rsp` stamp do **not** follow the pin (Versioning below).
 - `git pull` does not move submodules. After every pull, and whenever a build can't find engine types, run
   `powershell -ExecutionPolicy Bypass -File tools\Update-Local.ps1 -Clean -Build` (docs/local-development.md, "Keep clones current").
 - `Meitou.user.props` (git-ignored, never committed) may set `MeitouEngineDir` and `MeitouFrameworkSources` to build against sibling
@@ -32,11 +32,14 @@ MeitouModTemplate and copy it to the others. Procedures (local build broken, new
 Policy: [GutenStructure docs/versioning.md](https://github.com/TheIvoryDisaster/GutenStructure/blob/beta/docs/versioning.md). The parts that
 bite:
 
-- A mod's version lives only in its `meitou.json`; the assembly reads it. Bump it in any PR that changes what players get.
+- A mod's version lives only in its `meitou.json`; the assembly reads it. Bump it in any PR that changes what players get, and add a line
+  for players at the top of `<Mod>/changes.json` (the What's new window, GutenStructure docs/whats-new.md).
 - Meitou refuses a DLL that references a newer engine assembly than the running game. Releases stamp the engine `X.Y.Z.0`; the submodule
   builds `1.0.0.0`. So `Directory.Build.rsp` (`-p:AssemblyVersion=<floor>.0`) stamps the references as the oldest supported release.
-- `gameVersion` = `">=<floor> <cap>"`. Floor = the rsp version = the release of the pinned engine tag (a nightly counts as the release
-  it leads to). Cap only below a release with a **known** break (RefCheck or a test found it); never cap ahead of time.
+- `gameVersion` = `">=<floor> <cap>"`. Floor = the oldest Meitou release with every engine member the mod calls (RefCheck), never raised
+  for an engine move alone: raise it only in a PR that starts calling a newer member (to the oldest release that has it), or when the
+  update workflows' floor check finds a break. The rsp stamps the lowest floor and keeps `-p:ApiCompatValidateAssemblies=false`. Cap only
+  below a release with a **known** break (RefCheck or a test found it); never cap ahead of time.
 - Framework dependency ranges: `">=<first version with what you use> <<next minor>"`, e.g. `">=0.6.2 <0.7.0"`.
 - `apiVersion` in `meitou.json`: the oldest code-mod API with everything the mod uses (an older game refuses a higher one). 2 adds
   `version`, `dependencies` and `gameVersion`; 3 (Meitou 0.22.2) adds chooser goals and `World.GiveOrder`. MeitouClient `docs/modding.md`.
@@ -47,8 +50,8 @@ bite:
 | --- | --- | --- |
 | `ci.yml` | Development readiness requires builds, tests and Play deploy against the pin. Release readiness adds upstream compatibility and package validation on release PRs. | beta needs zero approvals; main/release need one including code owners |
 | `meitou-compat.yml` | daily RefCheck against the newest Meitou release, nightly and each floor; one `meitou-compat` issue; opens `Meitou: Admit <tag>` cap-lift PRs | a missing member is a port (skill); a nightly-only problem is a warning |
-| `engine-update.yml` | without frameworks: moves `engine`, `Directory.Build.rsp` and each `gameVersion` floor to the newest upstream Meitou tag, PR into `beta`, merges when green | a red PR is a port: fix it in that PR (skill) |
-| `framework-update.yml` | moves `meitou.lock.json` (and `engine`, rsp and floors) to new framework releases, PR into `beta` | a red PR is a regression report: fix it in that PR |
+| `engine-update.yml` | without frameworks: moves `engine` to the newest upstream Meitou tag and keeps each floor unless RefCheck finds the floor's release short, PR into `beta`, merges when green | a red PR is a port: fix it in that PR (skill) |
+| `framework-update.yml` | moves `meitou.lock.json` (and `engine`) to new framework releases, PR into `beta`; a floor rises only to a framework's floor or a RefCheck break | a red PR is a regression report: fix it in that PR |
 | `beta.yml` (a framework: `<slug>-beta.yml`) | on each merge into `beta`, publishes prerelease `<slug>-<version>-beta.<commit>` and rolling `<slug>-beta`, so every engine move has a mod build to play | nothing; point testers at the newest beta |
 | `release.yml` | on each merge into `release`, tags it `<slug>-v<version>` from `meitou.json` and publishes `<Mod>-<version>.zip` via GutenStructure (skips an existing tag) | bump the version to release; `tools\Tag-Release.ps1` only as a fallback when asked |
 | `promotion-description.yml` | on each PR into `main` or `release`, rewrites its description from its commit messages (GutenStructure docs/promotion-description.md) | write notes below the end marker; never a required check |
@@ -69,15 +72,7 @@ A `needs-release` label means the merged change only reaches players after promo
 
 ## This repo
 
-- Formations (`Formations/`, mod id `formations`, slug `formations`; docs `docs/formations.md`): right-drag squad formations. Pure code, no
-  records (`Formations.mod` ships empty). No frameworks: `engine` follows the newest upstream tag (`engine-update.yml`).
-- The drag needs `ModFrame.Held`, `ModFrame.MovePoint` and `MoveOrder.Points` (upstream PR 1965, Meitou v0.26.3-nightly.20261204), found by
-  reflection in `Formations/EngineHooks.cs`; on a game without them the mod registers nothing (no `Points`: one order per character).
-- Characters turn to the front on arrival through `MoveOrder.Facings` (MeitouClientSandbox fork, not yet upstream), also found by reflection;
-  without it they keep the way they walked in.
-- Per-squad shapes (line, box, circle, wedge, column): a button on each squad box of the Squads tab (`UiScreens.SquadCells`), the choice kept
-  and saved by the `squad-shapes` system keyed by members' lasting ids.
-- Followers keep a squad's shape through `SquadFormationSlots` (MeitouClientSandbox fork, not yet upstream), found by reflection in
-  `Formations/FollowShapes.cs`; without it they follow in the game's formation. A tick box beside the shape button puts the leader alone
-  in front of the shape (`SetSquadLeaderAhead`, saved with the shape); a drag's spacing is kept
-  for following too (`SetSquadSpacing`, saved).
+- Close Ranks (`CloseRanks/`, mod id `close.ranks`, slug `close-ranks`; docs `docs/close-ranks.md`). Pure code, no records. No frameworks:
+  `engine` follows the newest upstream tag (`engine-update.yml`). The repo held the Formations mod until Formations moved into the engine.
+- It uses `DecisionSystem.JobCheck` and `CharacterCold.SpeedCaps` (MeitouClientSandbox PR 252, not yet upstream), found by reflection in
+  `CloseRanks/EngineHooks.cs`; without them it waits only for care under way and leaves leaders at their own pace.

@@ -1,0 +1,41 @@
+[
+  {
+    "version": "0.1.4",
+    "lines": [
+      "When the group stops, the leader shouts out who is under attack, and while it waits medics and rescuers call out who they are tending. 300 new lines, with their own for hivers.",
+      "New setting, Guards call out, on by default.",
+      "Needs Meitou 0.27.0 or newer, the first release that lets mods make characters speak this way."
+    ]
+  },
+  {
+    "version": "0.1.3",
+    "lines": [
+      "New setting, Hired guards close ranks: mercenaries and other NPCs guarding or following your characters can count as guards. It is off by default.",
+      "Works with Meitou 0.23.0 and newer again."
+    ]
+  },
+  {
+    "version": "0.1.2",
+    "lines": [
+      "Guards loaded from a save count as guards straight away, so their leader keeps their pace after loading.",
+      "A guard far behind now makes the guarded character slow to three quarters of that guard's pace until it catches up.",
+      "Only a guarded character set to group speed closes ranks. Set it to walk, jog or run to let it go its own way."
+    ]
+  },
+  {
+    "version": "0.1.1",
+    "lines": [
+      "Guarded characters now keep their guards' pace when a job walks them, not only on a move order.",
+      "Saving no longer loses the stopped leaders and their orders."
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "lines": [
+      "Characters who bodyguard each other now keep together: when one of them is attacked, the one they guard stops to fight beside them.",
+      "After a fight the group waits for first aid, splints and rescues before walking on to where it was sent.",
+      "An order you give during the stop is never stopped again until it is done.",
+      "New setting: guarded characters walk at their slowest guard's pace."
+    ]
+  }
+]
