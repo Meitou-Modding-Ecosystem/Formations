@@ -9,6 +9,8 @@ signed in to the Steam account that will own the item.
 - Title: `[Meitou] Close Ranks - Real Group Movement`.
 - Description: [workshop/description.txt](workshop/description.txt), Steam BBCode, ASCII, no double quotes or backslashes (`WorkshopPageTests`).
   Workshop Watcher sets it from this file on each upload.
+- Description image: [workshop/first-aid.jpg](workshop/first-aid.jpg), the group waiting for first aid after a fight. The description
+  embeds it from the `beta` branch.
 - Preview: [workshop/preview.png](workshop/preview.png), 640 x 640, an in-game screenshot with the title bar drawn by
   `tools/workshop/title-bar.py` (Exo 2 Bold, from Google Fonts, at `/tmp/font/Exo2.ttf`):
   `python3 tools/workshop/title-bar.py <screenshot> docs/workshop/preview.png <left,top,right,bottom square crop>`.
