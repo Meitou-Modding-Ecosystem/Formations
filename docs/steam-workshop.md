@@ -4,13 +4,22 @@ You create the mod's Workshop item once, by hand, from a release ZIP. After that
 runs on your Windows PC and uploads each new GitHub release to that item on a schedule. All steps run in **Windows PowerShell** on your PC,
 signed in to the Steam account that will own the item.
 
+## This mod's page
+
+- Title: `Close Ranks - Real Group Movement`.
+- Description: [workshop/description.txt](workshop/description.txt), Steam BBCode, ASCII, no double quotes or backslashes (`WorkshopPageTests`).
+  Workshop Watcher sets it from this file on each upload.
+- Preview: [workshop/preview.png](workshop/preview.png), 640 x 640, an in-game screenshot with the title bar drawn by
+  `tools/workshop/title-bar.py` (Exo 2 Bold, from Google Fonts, at `/tmp/font/Exo2.ttf`):
+  `python3 tools/workshop/title-bar.py <screenshot> docs/workshop/preview.png <left,top,right,bottom square crop>`.
+
 The commands use these values. Set them once per PowerShell window:
 
 ```powershell
-$Repo = "Meitou-Modding-Ecosystem/ExampleMod"
-$Slug = "example-mod"
-$Mod = "ExampleMod"
-$Version = "0.1.0"
+$Repo = "Meitou-Modding-Ecosystem/Formations"
+$Slug = "close-ranks"
+$Mod = "CloseRanks"
+$Version = "0.1.4"
 $Work = "$HOME\Downloads\$Mod-Workshop"
 $Watcher = "$env:LOCALAPPDATA\WorkshopWatcher\WorkshopWatcher.ps1"
 $SteamUser = "your Steam account name"
@@ -24,15 +33,15 @@ $SteamUser = "your Steam account name"
 | `$Version` | The release's version, without a `v`. Changes with each release. | `version` in the mod's `meitou.json`, or the release's title. |
 | `$SteamUser` | The name you sign in to Steam with, as given to the Workshop Watcher installer. | Your Steam login. |
 
-A release's tag is `$Slug-v$Version` (`example-mod-v0.1.0`) and its ZIP is `$Mod-$Version.zip` (`ExampleMod-0.1.0.zip`), so the ZIP
+A release's tag is `$Slug-v$Version` (`close-ranks-v0.1.4`) and its ZIP is `$Mod-$Version.zip` (`CloseRanks-0.1.4.zip`), so the ZIP
 downloads from `https://github.com/$Repo/releases/download/$Slug-v$Version/$Mod-$Version.zip`. Copy `$Version` from a release that is not
-marked **Pre-release**: the `example-mod-beta` and `example-mod-<version>-beta.<commit>` prereleases have other tags and ZIP names.
+marked **Pre-release**: the `close-ranks-beta` and `close-ranks-<version>-beta.<commit>` prereleases have other tags and ZIP names.
 
 ## 1. Release the mod
 
 1. Merge `beta` into `main`, then open and merge a PR from `main` into `release` ([Branches](../README.md#branches)).
 2. Wait for the Release workflow on `release`. It tags the merge `<slug>-v<version>` with the version in `meitou.json` (for example
-   `example-mod-v0.1.0`) and creates a release with `<Mod>-<version>.zip` and `<Mod>-<version>.zip.sha256`. If that run fails before
+   `close-ranks-v0.1.4`) and creates a release with `<Mod>-<version>.zip` and `<Mod>-<version>.zip.sha256`. If that run fails before
    tagging, `powershell -ExecutionPolicy Bypass -File tools\Tag-Release.ps1` pushes the tag by hand (`-DryRun` only prints the commands).
 
 ## 2. Install Workshop Watcher and sign in to Steam
