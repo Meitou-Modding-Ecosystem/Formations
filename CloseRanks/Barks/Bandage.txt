@@ -1,0 +1,85 @@
+Hold still, {name}. I need to bandage this.
+{name}, sit down before you fall down.
+Let me see that cut, {name}.
+Somebody keep watch while {name} gets patched up.
+{name} is bleeding. Everyone wait.
+Easy, {name}. I'm sorry, this will sting.
+Nobody moves yet. {name} needs wrapping.
+I'm almost done with you, {name}. Just a minute more.
+Stop squirming, {name}. Nearly done.
+Pass me the cloth. {name} is leaking all over the sand.
+{name}, look up. You're going to be fine.
+Wait a moment. {name} isn't finished yet.
+I've seen worse, {name}. Bite down on something.
+Somebody hold {name} steady for me.
+{name} needs tending before we march.
+Give us room. {name} needs space to breathe.
+Keep pressure there for me, {name}. Good.
+Don't you dare pass out on me, {name}.
+{name}, you look terrible. Let's fix that.
+Hold the march. {name}'s wounds need wrapping.
+Stay awake, {name}. Talk to me.
+Bandages! Bandages for {name}!
+Breathe slow, {name}. You're in good hands.
+{name} took a beating. A minute more, everyone.
+Nobody leaves until {name} is patched.
+I'm stitching {name} up as fast as I can.
+Hand me that kit. {name} is first.
+That's a lot of blood, {name}. Lie back.
+{name}, stop trying to stand. I'm not finished.
+Wait. I still need to work on {name}.
+Steady, {name}. Almost there.
+{name} will be on their feet soon.
+Let's clean that up, {name}. Dust gets in everything.
+Someone watch the ridge. {name} is being seen to.
+{name} is hurt bad. Everyone hold.
+Ow, I know, {name}. Nearly finished.
+Keep still, {name}, or the wrap goes over your mouth too.
+Over here! I've got {name} and they need patching!
+I've seen worse, {name}. Not much worse, mind.
+One moment with {name} and we can go.
+{name}, you're a mess. Sit and let me work.
+Clean cloth, quick! {name} is opening up again.
+{name} needs a look before we move on.
+Hush, {name}. Let the bandage do its work.
+{name}'s arm is torn up. Wait a moment.
+We're not leaving yet. {name} needs binding.
+Tying it off now, {name}.
+{name}, you stubborn fool, show it here.
+Wait up, everyone. {name} still isn't ready.
+That's going to scar, {name}. Hold still.
+Pass the water. {name}'s wound needs washing.
+I won't be long with {name}. Keep your eyes open.
+Down you go, {name}. Let's have a look.
+Somebody give {name} a drink.
+{name} is pale. Give it time.
+There's grit in this, {name}. Hold on.
+{name} is getting patched. Nobody wander off.
+You'll walk again soon, {name}. Nearly finished.
+Easy there, {name}. Nothing a bandage won't sort.
+{name}, stop fussing. It's only a scratch. Mostly.
+Keep watch, {name} is being tended.
+{name} needs care. Everyone else stay sharp.
+That blade went deep, {name}. Lie still.
+I'll wrap {name} tight and then we march.
+Wait! {name} is still bleeding!
+Easy now, {name}. Deep breaths.
+{name}, hold this here and press hard.
+{name} first. The road can wait.
+Somebody get {name}'s pack off. There's no room to work.
+Done soon, {name}. Then you can complain all you like.
+Bandaging {name}. A little quiet, please.
+Look away, {name}. You don't want to see this.
+{name} is nearly closed up.
+Stay down, {name}. That's an order.
+Over here, {name}. That leg needs fixing.
+Wrap's coming, {name}. Hold on.
+That's the worst of it, {name}. Nearly done.
+I'll not have {name} bleeding out on the road.
+{name}, give that arm here.
+Patience. {name} needs a proper dressing.
+Hold up! {name} has to be seen to!
+Nobody go anywhere. {name} is being treated.
+Easy, {name}. You did well back there.
+{name}, you're lucky that missed your neck.
+One more knot, {name}, and you're done.

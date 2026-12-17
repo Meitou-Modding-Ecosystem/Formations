@@ -1,0 +1,15 @@
+This one must bandage {name}. Wait!
+Hold still, {name}. This one is helping.
+{name} is leaking. This one will fix it.
+This one tends to {name} now. Keep watch.
+Do not move, {name}. This one is almost finished.
+This one has bandages for {name}.
+{name} is hurt. This one stays until it is mended.
+This one says wait! {name} needs care.
+This one will wrap {name}'s wounds quickly.
+Easy, {name}. This one is gentle.
+The hive mends its own. Hold still, {name}.
+This one sees a deep cut on {name}. Wait!
+This one is patching {name}. Nobody leave.
+{name} will be well soon. This one promises.
+This one needs time with {name}. Stand guard.

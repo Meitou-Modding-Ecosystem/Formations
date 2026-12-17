@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <None Include="meitou.json" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Barks/*.txt" LogicalName="CloseRanks.Barks.%(Filename).txt" />
   </ItemGroup>
 
 </Project>

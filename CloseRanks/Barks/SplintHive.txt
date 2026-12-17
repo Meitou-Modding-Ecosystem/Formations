@@ -1,0 +1,4 @@
+This one must splint {name}'s leg. Wait!
+{name} is broken. This one will brace the limb.
+Hold still, {name}. This one sets the bone now.
+This one needs a straight stick for {name}.
