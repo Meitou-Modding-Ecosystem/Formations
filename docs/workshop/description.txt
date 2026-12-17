@@ -15,6 +15,8 @@ Your bodyguards keep their charge with them on the road. In the base game, when 
 [*]When the care is done, the leader walks on to the places you sent it, in order, and its guards follow.
 [*]Any order you give a stopped leader ends the stop at once, and that order is never stopped again.
 [/list]
+[img]https://raw.githubusercontent.com/Meitou-Modding-Ecosystem/Formations/beta/docs/workshop/first-aid.jpg[/img]
+[i]The fight is over. Centri, the guarded leader, holds still while the guards bandage the wounded before the march goes on.[/i]
 
 [h2]When someone falls behind[/h2]
 [list]

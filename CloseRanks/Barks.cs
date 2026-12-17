@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using Meitou.Data.Gameplay.Ai;
 
 namespace CloseRanks;
@@ -55,12 +56,12 @@ public static class Barks
     public static IReadOnlyList<string> Lines(BarkKind kind, bool hive) => (hive ? HiveLines : CommonLines)[kind];
 
     /// <summary>
-    /// A line of <paramref name="kind"/> naming <paramref name="name"/>, picked by <paramref name="seed"/>.
+    /// A line of <paramref name="kind"/> naming <paramref name="name"/>, picked by <paramref name="seed"/>, in the game's language.
     /// </summary>
     public static string Line(BarkKind kind, bool hive, ulong seed, string name)
     {
         var lines = Lines(kind, hive);
-        return lines[(int)(Mix(seed) % (ulong)lines.Count)].Replace(NameToken, name, StringComparison.Ordinal);
+        return ModText.Get(lines[(int)(Mix(seed) % (ulong)lines.Count)]).Replace(NameToken, name, StringComparison.Ordinal);
     }
 
     /// <summary>
