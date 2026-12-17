@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using GutenStructure.Localisation;
 using Meitou.Data.Gameplay.Ai;
 
 namespace CloseRanks.Tests;
@@ -75,6 +76,21 @@ public class BarksTests
         Assert.Contains("Ruka", line);
         Assert.DoesNotContain(Barks.NameToken, line);
         Assert.Equal(line, Barks.Line(BarkKind.Stop, hive: false, 42, "Ruka"));
+    }
+
+    [Fact]
+    public void Every_line_is_translated_into_every_Kenshi_language_and_keeps_its_member()
+    {
+        foreach (string code in ModText.Languages)
+        {
+            var catalogue = ModText.Catalogue(code);
+            foreach (string line in All())
+            {
+                Assert.True(catalogue.TryGetValue(line, out string? translated), $"{code}: {line}");
+                Assert.Contains(Barks.NameToken, translated);
+                Assert.DoesNotMatch(@"[;；—]", translated);
+            }
+        }
     }
 
     [Theory]
