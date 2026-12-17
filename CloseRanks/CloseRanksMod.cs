@@ -1,3 +1,4 @@
+using GutenStructure.Localisation;
 using GutenStructure.WhatsNew;
 using Meitou.Modding;
 using Meitou.Simulation;
@@ -18,6 +19,7 @@ public sealed class CloseRanksMod : IMod
 
     public void Initialize(ModContext context)
     {
+        ModText.Register(context);
         var settings = new CloseRanksSettings();
         WhatsNewWindow.Add(context, context.AddSettings(settings));
 
