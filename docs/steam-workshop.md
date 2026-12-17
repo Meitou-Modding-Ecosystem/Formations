@@ -6,7 +6,7 @@ signed in to the Steam account that will own the item.
 
 ## This mod's page
 
-- Title: `Close Ranks - Real Group Movement`.
+- Title: `[Meitou] Close Ranks - Real Group Movement`.
 - Description: [workshop/description.txt](workshop/description.txt), Steam BBCode, ASCII, no double quotes or backslashes (`WorkshopPageTests`).
   Workshop Watcher sets it from this file on each upload.
 - Preview: [workshop/preview.png](workshop/preview.png), 640 x 640, an in-game screenshot with the title bar drawn by
