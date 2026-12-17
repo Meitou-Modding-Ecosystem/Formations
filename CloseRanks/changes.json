@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.2.0",
+    "lines": [
+      "Close Ranks now speaks every language Kenshi offers: German, Spanish, French, Italian, Japanese, Korean, Brazilian Portuguese, Russian and Simplified Chinese, call-outs included."
+    ]
+  },
+  {
     "version": "0.1.4",
     "lines": [
       "When the group stops, the leader shouts out who is under attack, and while it waits medics and rescuers call out who they are tending. 300 new lines, with their own for hivers.",

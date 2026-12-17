@@ -67,3 +67,11 @@ the first is on.
 - `DecisionSystem.JobCheck` and `CharacterCold.SpeedCaps` come from MeitouClientSandbox PR 252 and are found by reflection
   (`CloseRanks/EngineHooks.cs`). Without the job check the group waits only for care under way, for two AI thinks; without speed caps leaders keep
   their own pace. The mod logs which is missing.
+
+## Languages
+
+The mod's text is in every language Kenshi ships (GutenStructure docs/translations.md): `CloseRanks/Locale/<code>.json` holds one catalogue per
+language, embedded in the assembly. `ModText.Register` gives it to the engine for the settings and other engine-drawn texts; other texts go
+through `ModText.Get`/`Format` where the mod makes them. The call-outs are looked up line by line in the catalogue, in the
+player's language, with `{name}` kept in each translation (`BarksTests`). A new or changed text needs its line in all nine catalogues (the shared tests check).
+
