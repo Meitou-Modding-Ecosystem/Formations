@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.3.0",
+    "lines": [
+      "A guard set to walk or jog now sets the group's pace: the leader keeps to it instead of the guard's top speed.",
+      "When a walking or jogging guard starts setting the pace, the leader calls it out by name. 40 new lines in every language."
+    ]
+  },
+  {
     "version": "0.2.0",
     "lines": [
       "Close Ranks now speaks every language Kenshi offers: German, Spanish, French, Italian, Japanese, Korean, Brazilian Portuguese, Russian and Simplified Chinese, call-outs included."

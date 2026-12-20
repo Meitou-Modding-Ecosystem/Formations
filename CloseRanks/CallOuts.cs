@@ -5,8 +5,9 @@ using Meitou.Simulation.Dialogue;
 namespace CloseRanks;
 
 /// <summary>
-/// The group's call-outs during a stop (docs/close-ranks.md "Call-outs"): the leader names the member under attack as it stops, and after the fight
-/// each carer names the member it bandages, splints or carries, once per patient per stop. Speech is not hashed or saved; serial steps only.
+/// The group's call-outs (docs/close-ranks.md "Call-outs"): the leader names the member under attack as it stops, after the fight each carer names
+/// the member it bandages, splints or carries, once per patient per stop, and on the road the leader names a guard whose walk or jog starts to set
+/// the pace. Speech is not hashed or saved; serial steps only.
 /// </summary>
 sealed class CallOuts
 {
@@ -14,6 +15,11 @@ sealed class CallOuts
     /// The patients already called out in each stopped leader's group, by leader slot.
     /// </summary>
     readonly SortedDictionary<int, HashSet<int>> _called = [];
+
+    /// <summary>
+    /// The guard each leader last named as setting the pace, by leader slot; forgotten when no walk or jog sets its pace.
+    /// </summary>
+    readonly SortedDictionary<int, int> _pacersNamed = [];
 
     /// <summary>
     /// Says a line over a character, only when it is free if asked; returns whether it was said. The dialogue system's speech bubble by default.
@@ -58,6 +64,23 @@ sealed class CallOuts
     }
 
     /// <summary>
+    /// The leaders' pace on the road, by leader slot (<see cref="LeaderPace.Pacers"/>): a moving leader names a guard whose walk or jog has started to
+    /// set its pace, once until another guard or nobody sets it.
+    /// </summary>
+    public void Paced(World world, IReadOnlyDictionary<int, int> pacers)
+    {
+        foreach (int slot in _pacersNamed.Keys.Where(s => !pacers.ContainsKey(s)).ToList()) _pacersNamed.Remove(slot);
+
+        foreach (var (leader, pacer) in pacers)
+        {
+            if (_pacersNamed.TryGetValue(leader, out int named) && named == pacer) continue;
+            if (!Moving(world, leader)) continue;
+
+            if (Call(world, leader, pacer, BarkKind.Pace, onlyWhenFree: true)) _pacersNamed[leader] = pacer;
+        }
+    }
+
+    /// <summary>
     /// Forgets the call-outs of leaders no longer stopped.
     /// </summary>
     public void Keep(IEnumerable<int> stopped)
@@ -94,6 +117,15 @@ sealed class CallOuts
         bool hive = Barks.Hiver(table.Cold(speaker)!.Race?.Name);
         ulong seed = (ulong)world.Tick * 1_000_003UL + (ulong)speaker;
         return Voice(world, table.IdOf(speaker), Barks.Line(kind, hive, seed, name), onlyWhenFree);
+    }
+
+    /// <summary>
+    /// Whether the character is on the move.
+    /// </summary>
+    static bool Moving(World world, int slot)
+    {
+        var v = world.Characters.Previous[slot].Velocity;
+        return v.X * v.X + v.Z * v.Z > 1;
     }
 
     /// <summary>

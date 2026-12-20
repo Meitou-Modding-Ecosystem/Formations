@@ -27,6 +27,11 @@ public enum BarkKind
     /// A rescuer picking up a downed member.
     /// </summary>
     Rescue,
+
+    /// <summary>
+    /// The leader on the road naming the guard whose walk or jog sets the group's pace.
+    /// </summary>
+    Pace,
 }
 
 /// <summary>

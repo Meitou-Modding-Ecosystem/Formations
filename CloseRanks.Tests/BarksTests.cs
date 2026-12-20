@@ -5,7 +5,7 @@ using Meitou.Data.Gameplay.Ai;
 namespace CloseRanks.Tests;
 
 /// <summary>
-/// The call-out lines (docs/close-ranks.md "Call-outs"): 300 in all, each naming its member once or more, in the project's dialogue style.
+/// The call-out lines (docs/close-ranks.md "Call-outs"): 340 in all, each naming its member once or more, in the project's dialogue style.
 /// </summary>
 public class BarksTests
 {
@@ -21,11 +21,11 @@ public class BarksTests
     static bool FirstPerson(string line) => Regex.IsMatch(line, @"\b(I|I'm|I'll|I've|I'd|me|my|mine)\b");
 
     [Fact]
-    public void There_are_300_lines_and_none_twice()
+    public void There_are_340_lines_and_none_twice()
     {
         var all = All().ToList();
 
-        Assert.Equal(300, all.Count);
+        Assert.Equal(340, all.Count);
         Assert.Equal(all.Count, all.Distinct().Count());
     }
 
@@ -100,6 +100,10 @@ public class BarksTests
     [InlineData(TaskType.SplintOrder, BarkKind.Splint)]
     [InlineData(TaskType.FindAndRescueIfTheresBeds, BarkKind.Rescue)]
     public void Care_tasks_call_out_their_kind(TaskType row, BarkKind kind) => Assert.Equal(kind, Barks.OfCare(row));
+
+    [Fact]
+    public void There_are_40_pace_lines() =>
+        Assert.Equal(40, Barks.Lines(BarkKind.Pace, hive: false).Count + Barks.Lines(BarkKind.Pace, hive: true).Count);
 
     [Fact]
     public void Other_tasks_call_out_nothing() => Assert.Null(Barks.OfCare(TaskType.Bodyguard));
