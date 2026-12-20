@@ -18,7 +18,7 @@ public sealed class CloseRanksSettings
     /// <summary>
     /// Whether a guarded character on the move walks at the pace of its slowest guard.
     /// </summary>
-    [Setting("Leaders keep their guards' pace", Hint = "A guarded character set to group speed walks no faster than its slowest guard, "
+    [Setting("Leaders keep their guards' pace", Hint = "A guarded character set to group speed walks no faster than its slowest guard or the walk or jog a guard is set to, "
         + "and slower while a guard is far behind.",
         VisibleWhen = nameof(Enabled))]
     public bool LeaderPace { get; set; } = true;

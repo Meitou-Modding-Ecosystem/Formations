@@ -2,6 +2,7 @@ using Meitou.Data.Gameplay.Ai;
 using Meitou.Data.Gameplay.Bodies;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
+using Meitou.Simulation.Movement;
 
 namespace CloseRanks.Tests;
 
@@ -200,5 +201,77 @@ public class CallOutsTests
         loud.Run(3);
 
         Assert.Equal(quiet.Hash(), loud.Hash());
+    }
+
+    /// <summary>
+    /// A rig with speed caps, whose call-outs are heard, with a named leader sent east and a guard named Links set to <paramref name="mode"/>.
+    /// </summary>
+    (Rig Rig, CharacterId Leader, CharacterId Guard) Paced(byte mode)
+    {
+        var rig = new Rig(new EngineHooks { SpeedCaps = (_, _, _) => { } });
+        rig.System.Voice = (_, who, text, free) =>
+        {
+            _said.Add((who, text, free));
+            return true;
+        };
+        var leader = rig.Put();
+        var guard = rig.Put(1010, maxSpeed: 80, speedMode: mode);
+        rig.Cold(leader).Name = "Centri";
+        rig.Cold(guard).Name = "Links";
+        rig.Guard(guard, leader);
+        rig.Send(leader);
+        return (rig, leader, guard);
+    }
+
+    [Fact]
+    public void A_moving_leader_names_the_walking_guard_who_sets_its_pace_once()
+    {
+        var (rig, leader, _) = Paced(SpeedMode.Walk);
+        using var _ = rig;
+
+        rig.Run(20);
+
+        var (who, text, free) = Assert.Single(_said);
+        Assert.Equal(leader, who);
+        Assert.True(IsLine(text, BarkKind.Pace, false, "Links"), text);
+        Assert.True(free);
+    }
+
+    [Fact]
+    public void The_pace_is_named_again_after_the_guard_stops_walking_and_starts_again()
+    {
+        var (rig, _, guard) = Paced(SpeedMode.Walk);
+        using var _ = rig;
+        rig.Run(5);
+
+        rig.Cold(guard).RunSpeed = SpeedMode.Group;
+        rig.Run(5);
+        rig.Cold(guard).RunSpeed = SpeedMode.Run;
+        rig.Run(5);
+
+        Assert.Equal(2, _said.Count);
+    }
+
+    [Fact]
+    public void A_guard_at_group_speed_sets_no_pace_line()
+    {
+        var (rig, _, _) = Paced(SpeedMode.Group);
+        using var _ = rig;
+
+        rig.Run(20);
+
+        Assert.Empty(_said);
+    }
+
+    [Fact]
+    public void The_setting_off_names_no_pacer()
+    {
+        var (rig, _, _) = Paced(SpeedMode.Walk);
+        using var _ = rig;
+        rig.Settings.CallOuts = false;
+
+        rig.Run(20);
+
+        Assert.Empty(_said);
     }
 }
