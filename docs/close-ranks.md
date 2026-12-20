@@ -40,7 +40,9 @@ the first is on.
 - While the group waits for care, a member running Medic or First aid says a bandage line naming its patient (the one it treats, else its task's
   target), Splint Rigging or a splint order a splint line, Find and rescue a rescue line. Once per patient per stop, only when the carer is free
   (no line on show, no conversation): a busy carer tries again next step. Treating itself names no one.
-- 300 lines in `CloseRanks/Barks/*.txt`, one per row, `{name}` for the member. Hivers (race name with "Hive") use the `*Hive.txt` lists. The
+- On the road, a moving leader names the guard who has become its pacer with a pace line (`Pace.txt`), when free. It names that guard once,
+  and again only after another guard or nobody has set the pace.
+- 340 lines in `CloseRanks/Barks/*.txt` (translated in `CloseRanks/Locale`), one per row, `{name}` for the member. Hivers (race name with "Hive") use the `*Hive.txt` lists. The
   line is picked from the tick and the speaker. Lines go to a speech bubble and the dialogue log (`DialogueSystem.Say`); speech is not saved or
   hashed.
 
@@ -56,6 +58,9 @@ the first is on.
   group's other members who are up and not carried (`CharacterCold.SpeedCaps`, key `close.ranks.pace`). A member more than 30 m (300) from
   the leader counts at less than its top speed, down evenly to 75% of it at 100 m (1000) and beyond, so the leader slows and the member catches
   up. The engine lifts the cap while the leader is in combat.
+- A member the player set to walk or jog (`CharacterCold.RunSpeed` Walk or Run) counts at that mode's cap (`SpeedMode.Cap`: its race walk speed,
+  or 55) when that is below its top speed, so the group keeps its pace. Run and group speed count at the top speed. The member whose walk or jog
+  sets the cap is the leader's pacer (`LeaderPace.Pacers`).
 
 ## Save
 

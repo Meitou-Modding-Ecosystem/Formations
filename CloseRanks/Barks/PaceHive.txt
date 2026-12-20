@@ -1,0 +1,6 @@
+This one walks at {name}'s pace. All do.
+{name} cannot run. This one will not leave them.
+The hive moves as one. Slow for {name}.
+This one waits for {name}. Nobody goes ahead.
+{name} sets the stride. This one follows it.
+Slow, slow. This one keeps {name} in sight.

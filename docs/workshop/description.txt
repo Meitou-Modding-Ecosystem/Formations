@@ -21,6 +21,7 @@ Your bodyguards keep their charge with them on the road. In the base game, when 
 [h2]When someone falls behind[/h2]
 [list]
 [*]The leader walks no faster than its slowest guard. A guard slowed down, for example stuck swimming a river nearby, holds the whole group to its pace.
+[*]A guard you set to walk or jog sets the group's pace too, and the leader calls out who it is waiting for.
 [*]A guard far behind makes the leader slow further, down to three quarters of that guard's pace, so the gap actually closes instead of staying the same.
 [/list]
 
@@ -32,7 +33,7 @@ Your bodyguards keep their charge with them on the road. In the base game, when 
 [/list]
 
 [h2]Settings[/h2]
-Under the mod's row on the Settings screen: Bodyguards close ranks, Leaders keep their guards' pace, Hired guards close ranks (lets mercenaries and other NPCs guarding your characters count as guards, off by default) and Guards call out. 300 call-out lines, with their own for hivers.
+Under the mod's row on the Settings screen: Bodyguards close ranks, Leaders keep their guards' pace, Hired guards close ranks (lets mercenaries and other NPCs guarding your characters count as guards, off by default) and Guards call out. 340 call-out lines, with their own for hivers.
 
 [h2]Requirements[/h2]
 Requires MeitouClient. Waiting for jobs not yet started and the leader's pace need MeitouClient 0.28.0 or newer. No other mods.
