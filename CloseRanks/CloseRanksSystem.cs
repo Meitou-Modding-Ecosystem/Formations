@@ -116,6 +116,7 @@ public sealed class CloseRanksSystem(CloseRanksSettings settings, EngineHooks ho
         _callOuts.Keep(_holds.Keys);
 
         _pace.Apply(world, _leaderPace ? [.. leaders.Where(l => !_holds.ContainsKey(l.Leader))] : []);
+        _callOuts.Paced(world, _calls ? _pace.Pacers : new Dictionary<int, int>());
     }
 
     /// <summary>
