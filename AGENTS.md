@@ -74,5 +74,5 @@ A `needs-release` label means the merged change only reaches players after promo
 
 - Close Ranks (`CloseRanks/`, mod id `close.ranks`, slug `close-ranks`; docs `docs/close-ranks.md`). Pure code, no records. No frameworks:
   `engine` follows the newest upstream tag (`engine-update.yml`). The repo held the Formations mod until Formations moved into the engine.
-- It uses `DecisionSystem.JobCheck` and `CharacterCold.SpeedCaps` (MeitouClientSandbox PR 252, not yet upstream), found by reflection in
-  `CloseRanks/EngineHooks.cs`; without them it waits only for care under way and leaves leaders at their own pace.
+- It uses `DecisionSystem.JobCheck` and `CharacterCold.SpeedCaps` (upstream from Meitou 0.28.0, newer than the 0.27.0 floor), found by
+  reflection in `CloseRanks/EngineHooks.cs`; without them it waits only for care under way and leaves leaders at their own pace.
