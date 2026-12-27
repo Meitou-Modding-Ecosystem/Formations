@@ -1,5 +1,11 @@
 [
   {
+    "version": "0.3.1",
+    "lines": [
+      "Close Ranks now speaks Ukrainian, the language Meitou adds to Kenshi's nine."
+    ]
+  },
+  {
     "version": "0.3.0",
     "lines": [
       "A guard set to walk or jog now sets the group's pace: the leader keeps to it instead of the guard's top speed.",

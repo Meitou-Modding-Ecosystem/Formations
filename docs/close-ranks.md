@@ -69,8 +69,8 @@ the first is on.
 
 ## Engine
 
-- `DecisionSystem.JobCheck` and `CharacterCold.SpeedCaps` come from MeitouClientSandbox PR 252 and are found by reflection
-  (`CloseRanks/EngineHooks.cs`). Without the job check the group waits only for care under way, for two AI thinks; without speed caps leaders keep
+- `DecisionSystem.JobCheck` and `CharacterCold.SpeedCaps` are upstream from Meitou 0.28.0; the floor is 0.27.0, so they are found
+  by reflection (`CloseRanks/EngineHooks.cs`). Without the job check the group waits only for care under way, for two AI thinks; without speed caps leaders keep
   their own pace. The mod logs which is missing.
 
 ## Languages
