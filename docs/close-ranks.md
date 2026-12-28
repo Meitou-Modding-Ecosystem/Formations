@@ -59,7 +59,8 @@ the first is on.
   the leader counts at less than its top speed, down evenly to 75% of it at 100 m (1000) and beyond, so the leader slows and the member catches
   up. The engine lifts the cap while the leader is in combat.
 - A member the player set to walk or jog (`CharacterCold.RunSpeed` Walk or Run) counts at that mode's cap (`SpeedMode.Cap`: its race walk speed,
-  or 55) when that is below its top speed, so the group keeps its pace. Run and group speed count at the top speed. The member whose walk or jog
+  or 55) when that is below its top speed, so the group keeps its pace. Run and group speed count at the top speed, and so does an NPC
+  (a hired guard), whose mode its AI writes at each move start. The member whose walk or jog
   sets the cap is the leader's pacer (`LeaderPace.Pacers`).
 
 ## Save

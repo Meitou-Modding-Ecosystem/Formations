@@ -106,11 +106,12 @@ public sealed class LeaderPace(Action<CharacterCold, string, float?>? caps)
 
     /// <summary>
     /// A member's pace: its top speed, or lower the cap of the walk or jog the player set it to (<see cref="SpeedMode.Cap"/>), and whether that
-    /// mode set it. Run and group speed leave the top speed.
+    /// mode set it. Run and group speed leave the top speed. Only a player character's mode is the player's choice: an NPC's (a hired guard's)
+    /// is written by its AI at each move start, often walk, so an NPC counts at its top speed.
     /// </summary>
     public static (float Pace, bool ByMode) Pace(in CharacterHot member, CharacterCold cold)
     {
-        if (cold.RunSpeed is not (SpeedMode.Walk or SpeedMode.Run)) return (member.MaxSpeed, false);
+        if (!cold.IsPlayer || cold.RunSpeed is not (SpeedMode.Walk or SpeedMode.Run)) return (member.MaxSpeed, false);
 
         float mode = SpeedMode.Cap(cold.RunSpeed, member.WalkSpeed);
         return mode < member.MaxSpeed ? (mode, true) : (member.MaxSpeed, false);
