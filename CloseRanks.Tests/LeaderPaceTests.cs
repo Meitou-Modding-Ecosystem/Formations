@@ -87,6 +87,23 @@ public class LeaderPaceTests
         Assert.Empty(pace.Pacers);
     }
 
+    [Theory]
+    [InlineData(SpeedMode.Walk)]
+    [InlineData(SpeedMode.Run)]
+    public void A_hired_guard_whose_ai_walks_or_jogs_counts_at_its_top_speed(byte mode)
+    {
+        using var rig = new Rig();
+        var leader = rig.Put();
+        var hired = rig.Put(player: false, maxSpeed: 80, speedMode: mode);
+        var caps = new Dictionary<int, float?>();
+        var pace = new LeaderPace((_, _, speed) => caps[leader.Slot] = speed);
+
+        pace.Apply(rig.World, [(leader.Slot, new BodyguardGroup([leader.Slot, hired.Slot], [leader.Slot]))]);
+
+        Assert.Equal(80f, caps[leader.Slot]);
+        Assert.Empty(pace.Pacers);
+    }
+
     [Fact]
     public void A_jogging_guard_slower_than_a_jog_is_paced_by_its_top_speed_and_no_one_is_its_pacer()
     {
