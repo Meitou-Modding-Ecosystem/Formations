@@ -50,7 +50,7 @@ public sealed class CloseRanksSystem(CloseRanksSettings settings, EngineHooks ho
     /// <summary>
     /// Holds travelling leaders to their guards' pace.
     /// </summary>
-    readonly LeaderPace _pace = new(hooks.SpeedCaps);
+    readonly LeaderPace _pace = new(hooks.SpeedCaps, hooks.OtherCaps);
 
     /// <summary>
     /// The group's call-outs during stops.
