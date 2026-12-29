@@ -60,8 +60,10 @@ the first is on.
   up. The engine lifts the cap while the leader is in combat.
 - A member the player set to walk or jog (`CharacterCold.RunSpeed` Walk or Run) counts at that mode's cap (`SpeedMode.Cap`: its race walk speed,
   or 55) when that is below its top speed, so the group keeps its pace. Run and group speed count at the top speed, and so does an NPC
-  (a hired guard), whose mode its AI writes at each move start. The member whose walk or jog
-  sets the cap is the leader's pacer (`LeaderPace.Pacers`).
+  (a hired guard), whose mode its AI writes at each move start.
+- Another mod's speed cap on a member (any `SpeedCaps` key but the mod's own, e.g. Repopulate The Wasteland's postpartum) counts too: the
+  engine holds the member's walk to it while its top speed stays. The member whose walk, jog or cap sets the leader's cap is its pacer
+  (`LeaderPace.Pacers`), whom the leader names.
 
 ## Save
 
