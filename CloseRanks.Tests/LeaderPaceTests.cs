@@ -1,3 +1,4 @@
+using Meitou.Simulation;
 using Meitou.Simulation.Movement;
 
 namespace CloseRanks.Tests;
@@ -131,5 +132,63 @@ public class LeaderPaceTests
         pace.Clear(rig.World);
 
         Assert.Empty(pace.Pacers);
+    }
+
+    [Fact]
+    public void A_guard_another_mod_slows_sets_the_pace_and_is_named_its_pacer()
+    {
+        using var rig = new Rig();
+        var leader = rig.Put();
+        var fast = rig.Put(maxSpeed: 80);
+        var slowed = rig.Put(maxSpeed: 80);
+        var caps = new Dictionary<int, float?>();
+        var pace = new LeaderPace((_, _, speed) => caps[leader.Slot] = speed, (cold, _) => cold == rig.Cold(slowed) ? 16f : null);
+
+        pace.Apply(rig.World, [(leader.Slot, new BodyguardGroup([leader.Slot, fast.Slot, slowed.Slot], [leader.Slot]))]);
+
+        Assert.Equal(16f, caps[leader.Slot]);
+        Assert.Equal(slowed.Slot, pace.Pacers[leader.Slot]);
+    }
+
+    [Fact]
+    public void Another_mods_cap_above_the_top_speed_leaves_the_top_speed_and_no_pacer()
+    {
+        using var rig = new Rig();
+        var guard = rig.Put(maxSpeed: 40);
+
+        Assert.Equal((40f, false), LeaderPace.Pace(new CharacterHot { MaxSpeed = 40, WalkSpeed = 15 }, rig.Cold(guard), 90f));
+    }
+
+    [Fact]
+    public void A_hired_guard_another_mod_slows_counts_at_that_cap()
+    {
+        using var rig = new Rig();
+        var guard = rig.Put(player: false, maxSpeed: 40, speedMode: SpeedMode.Walk);
+
+        Assert.Equal((10f, true), LeaderPace.Pace(new CharacterHot { MaxSpeed = 40, WalkSpeed = 15 }, rig.Cold(guard), 10f));
+    }
+
+    [Fact]
+    public void The_other_caps_are_every_key_but_the_mods_own()
+    {
+        var caps = new Dictionary<string, float> { [LeaderPace.Key] = 5, ["repopulate.the.wasteland.postpartum"] = 8, ["other.mod"] = 30 };
+
+        Assert.Equal(8f, EngineHooks.LowestOther(caps, LeaderPace.Key));
+        Assert.Null(EngineHooks.LowestOther(new Dictionary<string, float> { [LeaderPace.Key] = 5 }, LeaderPace.Key));
+        Assert.Null(EngineHooks.LowestOther(null, LeaderPace.Key));
+    }
+
+    [Fact]
+    public void The_engine_hook_reads_another_mods_cap_on_a_character()
+    {
+        using var rig = new Rig();
+        var guard = rig.Put();
+        var hooks = EngineHooks.Find();
+        Assert.NotNull(hooks.OtherCaps);
+
+        hooks.SpeedCaps!(rig.Cold(guard), "repopulate.the.wasteland.postpartum", 8);
+        hooks.SpeedCaps!(rig.Cold(guard), LeaderPace.Key, 3);
+
+        Assert.Equal(8f, hooks.OtherCaps!(rig.Cold(guard), LeaderPace.Key));
     }
 }
