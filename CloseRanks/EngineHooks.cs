@@ -23,9 +23,15 @@ public sealed class EngineHooks
     public Action<CharacterCold, string, float?>? SpeedCaps { get; init; }
 
     /// <summary>
+    /// The lowest of <c>cold.SpeedCaps.All</c> under any key but <c>key</c>: the caps other mods hold the character to (Repopulate The Wasteland's
+    /// postpartum, for one); null with none.
+    /// </summary>
+    public Func<CharacterCold, string, float?>? OtherCaps { get; init; }
+
+    /// <summary>
     /// The hooks of the running game.
     /// </summary>
-    public static EngineHooks Find() => new() { JobCheck = FindJobCheck(), SpeedCaps = FindSpeedCaps() };
+    public static EngineHooks Find() => new() { JobCheck = FindJobCheck(), SpeedCaps = FindSpeedCaps(), OtherCaps = FindOtherCaps() };
 
     /// <summary>
     /// The job check, bound to the world's own decision system.
@@ -57,6 +63,30 @@ public sealed class EngineHooks
         var remover = Expression.Lambda<Action<CharacterCold, string>>(Expression.Call(caps, remove, key), cold, key).Compile();
 
         return (c, k, s) => Apply(setter, remover, c, k, s);
+    }
+
+    /// <summary>
+    /// The reader of the other keys' caps: <c>All</c> on the object <c>CharacterCold.SpeedCaps</c> gives, a dictionary of speed by key.
+    /// </summary>
+    static Func<CharacterCold, string, float?>? FindOtherCaps()
+    {
+        var property = typeof(CharacterCold).GetProperty("SpeedCaps", BindingFlags.Public | BindingFlags.Instance);
+        var all = property?.PropertyType.GetProperty("All", BindingFlags.Public | BindingFlags.Instance);
+        if (property is null || all is null || !typeof(IReadOnlyDictionary<string, float>).IsAssignableFrom(all.PropertyType)) return null;
+
+        return (cold, key) => LowestOther(all.GetValue(property.GetValue(cold)) as IReadOnlyDictionary<string, float>, key);
+    }
+
+    /// <summary>
+    /// The lowest speed in <paramref name="caps"/> under any key but <paramref name="key"/>; null with none.
+    /// </summary>
+    public static float? LowestOther(IReadOnlyDictionary<string, float>? caps, string key)
+    {
+        float? lowest = null;
+        foreach (var (k, speed) in caps ?? new Dictionary<string, float>())
+            if (k != key && (lowest is not { } l || speed < l)) lowest = speed;
+
+        return lowest;
     }
 
     /// <summary>

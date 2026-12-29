@@ -4,10 +4,10 @@ using Meitou.Simulation.Movement;
 namespace CloseRanks;
 
 /// <summary>
-/// Holds each group leader to its slowest guard's top speed (or the walk or jog a guard is set to), and below it while a guard is far behind (docs/close-ranks.md "Pace"), through the
-/// engine's speed caps under the mod's key. The caps are not saved: they are worked out again every step, and a new world starts with none.
+/// Holds each group leader to its slowest guard's top speed (or the walk or jog a guard is set to, or another mod's speed cap on it), and below
+/// it while a guard is far behind (docs/close-ranks.md "Pace"), through the engine's speed caps under the mod's key. The caps are not saved: they are worked out again every step, and a new world starts with none.
 /// </summary>
-public sealed class LeaderPace(Action<CharacterCold, string, float?>? caps)
+public sealed class LeaderPace(Action<CharacterCold, string, float?>? caps, Func<CharacterCold, string, float?>? otherCaps = null)
 {
     /// <summary>
     /// The key of the mod's cap.
@@ -36,7 +36,8 @@ public sealed class LeaderPace(Action<CharacterCold, string, float?>? caps)
     readonly HashSet<int> _capped = [];
 
     /// <summary>
-    /// The guard whose walk or jog sets each capped leader's pace now, by leader slot; a leader paced by top speeds alone is not listed.
+    /// The guard whose walk or jog, or another mod's cap on it, sets each capped leader's pace now, by leader slot; a leader paced by top speeds
+    /// alone is not listed.
     /// </summary>
     readonly SortedDictionary<int, int> _pacers = [];
 
@@ -82,7 +83,7 @@ public sealed class LeaderPace(Action<CharacterCold, string, float?>? caps)
     /// <see cref="Pace"/>, lowered for one far from the leader (<see cref="Behind"/>); null with none. With it, the member whose walk or jog set
     /// it, or -1 when a top speed did.
     /// </summary>
-    static (float? Speed, int Pacer) Slowest(World world, int leader, BodyguardGroup group)
+    (float? Speed, int Pacer) Slowest(World world, int leader, BodyguardGroup group)
     {
         var table = world.Characters;
         var at = table.Previous[leader].Position;
@@ -93,28 +94,30 @@ public sealed class LeaderPace(Action<CharacterCold, string, float?>? caps)
             if (slot == leader || table.Cold(slot) is not { } cold || cold.Medical is { Incapacitated: true } || !cold.CarriedBy.IsNone) continue;
 
             var member = table.Previous[slot];
-            var (pace, byMode) = Pace(member, cold);
+            var (pace, slowed) = Pace(member, cold, otherCaps?.Invoke(cold, Key));
             float speed = pace * Behind(Flat(member.Position - at));
             if (slowest is { } s && speed >= s) continue;
 
             slowest = speed;
-            pacer = byMode ? slot : -1;
+            pacer = slowed ? slot : -1;
         }
 
         return (slowest, pacer);
     }
 
     /// <summary>
-    /// A member's pace: its top speed, or lower the cap of the walk or jog the player set it to (<see cref="SpeedMode.Cap"/>), and whether that
-    /// mode set it. Run and group speed leave the top speed. Only a player character's mode is the player's choice: an NPC's (a hired guard's)
-    /// is written by its AI at each move start, often walk, so an NPC counts at its top speed.
+    /// A member's pace: the lowest of its top speed, the cap of the walk or jog the player set it to (<see cref="SpeedMode.Cap"/>) and
+    /// <paramref name="otherCap"/> (another mod's speed cap on it, which the engine holds its walk to while its top speed stays), and whether the
+    /// mode or the cap set it. Run and group speed leave the top speed. Only a player character's mode is the player's choice: an NPC's (a hired
+    /// guard's) is written by its AI at each move start, often walk, so an NPC's mode is not counted.
     /// </summary>
-    public static (float Pace, bool ByMode) Pace(in CharacterHot member, CharacterCold cold)
+    public static (float Pace, bool Slowed) Pace(in CharacterHot member, CharacterCold cold, float? otherCap = null)
     {
-        if (!cold.IsPlayer || cold.RunSpeed is not (SpeedMode.Walk or SpeedMode.Run)) return (member.MaxSpeed, false);
+        float pace = member.MaxSpeed;
+        if (cold.IsPlayer && cold.RunSpeed is SpeedMode.Walk or SpeedMode.Run) pace = MathF.Min(pace, SpeedMode.Cap(cold.RunSpeed, member.WalkSpeed));
+        if (otherCap is { } cap) pace = MathF.Min(pace, cap);
 
-        float mode = SpeedMode.Cap(cold.RunSpeed, member.WalkSpeed);
-        return mode < member.MaxSpeed ? (mode, true) : (member.MaxSpeed, false);
+        return (pace, pace < member.MaxSpeed);
     }
 
     /// <summary>
