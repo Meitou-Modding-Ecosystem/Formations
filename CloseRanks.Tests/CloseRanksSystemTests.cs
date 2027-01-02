@@ -1,3 +1,4 @@
+using System.Numerics;
 using Meitou.Data.Gameplay.Ai;
 using Meitou.Simulation;
 using Meitou.Simulation.Ai;
@@ -50,6 +51,48 @@ public class CloseRanksSystemTests
 
         Assert.Empty(rig.System.Stopped);
         Assert.Equal([Rig.East, Rig.North], rig.Points(leader));
+    }
+
+    [Fact]
+    public void A_leader_walking_on_a_move_order_loaded_from_a_save_is_stopped_and_walks_on_after()
+    {
+        using var rig = new Rig();
+        var leader = rig.Put();
+        var guard = rig.Put(1010);
+        rig.Guard(guard, leader);
+        rig.Load(leader, Rig.East, Rig.North);
+        rig.Run(20);
+        Assert.Empty(rig.Cold(leader).OrderQueue);
+        Assert.Contains(rig.Cold(leader).SecondList, o => o.IsMove && o.Started);
+
+        rig.Fight(guard, true);
+        rig.Run(2);
+
+        Assert.Contains(leader.Slot, rig.System.Stopped);
+        Assert.Empty(rig.Cold(leader).SecondList);
+
+        rig.Fight(guard, false);
+        rig.Run(Quiet);
+
+        Assert.Empty(rig.System.Stopped);
+        Assert.Equal([Rig.East, Rig.North], rig.Points(leader));
+    }
+
+    [Fact]
+    public void A_move_order_loaded_from_a_save_and_walked_to_its_end_stops_nothing()
+    {
+        using var rig = new Rig();
+        var leader = rig.Put();
+        var guard = rig.Put(1010);
+        rig.Guard(guard, leader);
+        rig.Load(leader, new Vector3(1100, 300, 2000));
+        rig.Run(300);
+        Assert.All(rig.Cold(leader).SecondList, o => Assert.False(o.Started));
+
+        rig.Fight(guard, true);
+        rig.Run(2);
+
+        Assert.Empty(rig.System.Stopped);
     }
 
     [Fact]
