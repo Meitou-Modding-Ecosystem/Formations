@@ -175,23 +175,38 @@ public sealed class CloseRanksSystem(CloseRanksSettings settings, EngineHooks ho
     #region Stops
 
     /// <summary>
-    /// Whether a fight may stop the leader: it is up, has move orders and nothing else queued, and none of them is exempt.
+    /// Whether a fight may stop the leader: it is up, has move orders and no other orders, and none of them is exempt.
     /// </summary>
     bool Stoppable(int leader, CharacterCold cold)
     {
-        if (cold.Medical is { Incapacitated: true } || cold.OrderQueue.Count == 0) return false;
-        if (cold.OrderQueue.Any(o => !o.IsMove)) return false;
+        if (cold.Medical is { Incapacitated: true }) return false;
+
+        var orders = Orders(cold);
+        if (orders.Count == 0 || orders.Any(o => !o.IsMove)) return false;
 
         return !_exempt.ContainsKey(leader);
     }
 
     /// <summary>
-    /// Keeps the leader's move points and stops it as the stop key does: its queue and goal go, its jobs stay, so it fights by its own choice. The
+    /// The orders the leader travels on: its order queue, else, while it walks on a move of its second list, that list's entries not done yet. A
+    /// load puts a saved queue in the second list (<c>CharacterCold.SecondList</c>), so a leader walking on a move order from a save has an empty
+    /// queue; the stop clears that list too.
+    /// </summary>
+    static List<OrderEntry> Orders(CharacterCold cold)
+    {
+        if (cold.OrderQueue.Count > 0) return [.. cold.OrderQueue];
+        if (!cold.SecondList.Any(o => o.IsMove && o.Started && !o.Spent)) return [];
+
+        return [.. cold.SecondList.Where(o => !o.Spent)];
+    }
+
+    /// <summary>
+    /// Keeps the leader's move points and stops it as the stop key does: its orders and goal go, its jobs stay, so it fights by its own choice. The
     /// leader calls out the member under attack.
     /// </summary>
     void Stop(World world, int leader, CharacterCold cold, BodyguardGroup group)
     {
-        _holds[leader] = new Hold([.. cold.OrderQueue.Select(o => o.Point)]);
+        _holds[leader] = new Hold([.. Orders(cold).Select(o => o.Point)]);
         Name(world, leader);
         PlayerOrders.Stop(world, leader, cold);
         if (_calls) _callOuts.Stopped(world, leader, group);
