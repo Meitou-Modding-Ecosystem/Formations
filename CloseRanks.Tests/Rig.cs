@@ -6,6 +6,9 @@ using Meitou.Simulation.Bodies;
 using Meitou.Simulation.Movement;
 using Meitou.Simulation.Player;
 using Meitou.Simulation.Production;
+using Meitou.Simulation.Saving;
+using Meitou.Data.Save;
+using Meitou.Simulation.Factions;
 
 namespace CloseRanks.Tests;
 
@@ -68,6 +71,23 @@ sealed class Rig : IDisposable
     {
         World.GiveOrder(who, TaskType.MoveCusOrdered, point: East);
         World.GiveOrder(who, TaskType.MoveCusOrdered, point: North, queued: true);
+    }
+
+    /// <summary>
+    /// Gives <paramref name="who"/> move orders as a save's load does: read into its saved orders, which the decision step puts in its second list.
+    /// The decision step asks only a character with a squad, so it is given one.
+    /// </summary>
+    public void Load(CharacterId who, params Vector3[] points)
+    {
+        var cold = Cold(who);
+        if (cold.SquadId < 0)
+        {
+            int id = World.Squads.Count;
+            World.Squads.Add(new Squad { Id = id, TemplateId = "t", Members = { who } });
+            cold.SquadId = id;
+        }
+
+        cold.SavedOrders = [.. points.Select(p => new SavedOrder(TaskType.MoveCusOrdered, p, Hand.Null, null, null, 0, false))];
     }
 
     /// <summary>
