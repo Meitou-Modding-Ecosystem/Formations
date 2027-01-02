@@ -21,6 +21,9 @@ the first is on.
 - A fight starts for a group when any member is in combat or has a standing threat (`CombatSystem.Threatened`) after a step in which none was.
 - Then each leader whose order queue holds only move orders is stopped as the stop key does (`PlayerOrders.Stop`): its queue and goal go, its
   jobs stay, so it fights beside its guards by its own choice. Its move points are kept.
+- A load puts a saved order queue in the character's second list (`CharacterCold.SecondList`), not its queue. A leader with an empty queue that
+  walks on a second-list move (`Started`) counts that list's entries not yet done (not `Spent`) as its orders, by the same rule; the stop clears
+  the list too, and the walk on gives the points back as ordinary queued moves.
 - The stop lasts until the fight is over. A fight that never ends is the player's to end.
 
 ## Waiting for care
